@@ -108,7 +108,7 @@ namespace Mush
             Vector3 dropPos = transform.position + DropPosition();
             Vector3 midDropPos = (transform.position + dropPos * 2) / 3;
             
-            GameObject dropGoldPiece = new GameObject("GoldPiece");
+            GameObject dropGoldPiece = new GameObject("GoldFragment");
             dropGoldPiece.transform.position = transform.position;
             dropGoldPiece.transform.localScale *= 0.2f;
             

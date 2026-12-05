@@ -47,7 +47,7 @@ MonoBehaviour:
     roomPrefab: {fileID: 5558476489041337602, guid: c0a7f3b30dd06884289a2a047a4dfcd3, type: 3}
   - id: 4
     stage: 1
-    roomName: Coin
+    roomName: Gold Fragment Cache
     weight: 100
     allowedDoors: -1
     uniquePerStage: 0

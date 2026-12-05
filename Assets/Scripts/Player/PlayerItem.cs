@@ -18,13 +18,14 @@ namespace Player
         [SerializeField] private GameObject defaultLantern;
         public Dictionary<MushId, int> OwnedMushes = new();
         public Dictionary<ItemId, int> OwnedItems = new();
-        public int gold = 0;
+        [UnityEngine.Serialization.FormerlySerializedAs("gold"), UnityEngine.Serialization.FormerlySerializedAs("metalFragments")]
+        public int goldFragments;
         public int suitLevel = 0;
         public bool canGoHome;
         public bool hasLantern;
         public event Action OnMushChanged;
         public event Action OnItemChanged; 
-        public event Action OnGoldChanged;
+        public event Action OnGoldFragmentsChanged;
 
         private void Start()
         {
@@ -49,7 +50,7 @@ namespace Player
         {
             OnMushChanged?.Invoke();
             OnItemChanged?.Invoke();
-            OnGoldChanged?.Invoke();
+            OnGoldFragmentsChanged?.Invoke();
         }
 
         public void AddMush(MushId id)
@@ -141,16 +142,30 @@ namespace Player
             return true;
         }
 
-        public void AddGold(int amount)
+        public bool TryDisassembleMush(MushId id)
         {
-            gold += amount;
-            OnGoldChanged?.Invoke();
+            var info = mushDatabase.GetItemById(id);
+            if (info == null || !HasMush(id, 1))
+            {
+                return false;
+            }
+
+            OwnedMushes[id]--;
+            AddGoldFragments(info.value);
+            OnMushChanged?.Invoke();
+            return true;
         }
 
-        public void UseGold(int amount)
+        public void AddGoldFragments(int amount)
         {
-            gold -= amount;
-            OnGoldChanged?.Invoke();
+            goldFragments += amount;
+            OnGoldFragmentsChanged?.Invoke();
+        }
+
+        public void UseGoldFragments(int amount)
+        {
+            goldFragments -= amount;
+            OnGoldFragmentsChanged?.Invoke();
         }
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)

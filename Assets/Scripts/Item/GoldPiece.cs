@@ -11,7 +11,7 @@ namespace Item
 
         protected override void Obtain()
         {
-            Player.Player.Instance.playerItem.AddGold(value);
+            Player.Player.Instance.playerItem.AddGoldFragments(value);
         }
 
         protected override void ObtainSound()

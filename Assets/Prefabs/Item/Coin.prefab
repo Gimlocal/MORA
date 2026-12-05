@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 3010195803286833623}
   - component: {fileID: 8570220356928761397}
   m_Layer: 0
-  m_Name: Coin
+  m_Name: GoldFragment
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

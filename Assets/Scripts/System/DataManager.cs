@@ -20,7 +20,7 @@ namespace System
             {
                 tools = new List<string>(),
                 selectedTool = player.playerMining.toolName,
-                gold = items.gold,
+                gold = items.goldFragments,
                 suitLevel = items.suitLevel,
                 hasLantern = items.hasLantern,
                 canGoHome = items.canGoHome,
@@ -117,7 +117,7 @@ namespace System
                 ? data.selectedTool
                 : ToolName.Pickaxe;
 
-            items.gold = data.gold;
+            items.goldFragments = data.gold;
             items.suitLevel = data.suitLevel;
             items.hasLantern = data.hasLantern;
             items.canGoHome = data.canGoHome;

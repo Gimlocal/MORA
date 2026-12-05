@@ -18,7 +18,7 @@ namespace UI
         
         [SerializeField] private GameObject itemButtonPrefab;
         [SerializeField] private Transform itemListParent;
-        [SerializeField] private TextMeshProUGUI goldAmount;
+        [SerializeField] private TextMeshProUGUI goldFragmentAmount;
         [SerializeField] private Image itemImage;
         [SerializeField] private TextMeshProUGUI itemNameText;
         [SerializeField] private TextMeshProUGUI itemDescriptionText;
@@ -33,25 +33,25 @@ namespace UI
             _playerItem = Player.Player.Instance.playerItem;
             DisplayItemList();
             UpdateItemInfoUI();
-            UpdateGoldAmount();
+            UpdateMetalAmount();
         }
 
         private void OnEnable()
         {
-            _playerItem.OnGoldChanged += UpdateGoldAmount;
+            _playerItem.OnGoldFragmentsChanged += UpdateMetalAmount;
             DisplayItemList();
             UpdateItemInfoUI();
-            UpdateGoldAmount();
+            UpdateMetalAmount();
         }
 
         private void OnDisable()
         {
-            _playerItem.OnGoldChanged -= UpdateGoldAmount;
+            _playerItem.OnGoldFragmentsChanged -= UpdateMetalAmount;
         }
         
-        private void UpdateGoldAmount()
+        private void UpdateMetalAmount()
         {
-            goldAmount.text = _playerItem.gold.ToString();
+            goldFragmentAmount.text = $"×{_playerItem.goldFragments}";
         }
 
         protected override void Act()
@@ -63,13 +63,13 @@ namespace UI
 
             ProductData product = productDatabase.GetProductById(_productIDs[SelectedIndex]);
             bool hasMaterials = product.ingredients.All(ingredient => _playerItem.HasMush(ingredient.mushId, ingredient.amount));
-            if (!hasMaterials || _playerItem.gold < product.price)
+            if (!hasMaterials || _playerItem.goldFragments < product.goldFragmentCost)
             {
                 SoundManager.Instance.Play(AudioCategory.UI, "Fail");
                 return;
             }
 
-            _playerItem.UseGold(product.price);
+            _playerItem.UseGoldFragments(product.goldFragmentCost);
             foreach (MushIngredient ingredient in product.ingredients)
             {
                 _playerItem.UseMush(ingredient.mushId, ingredient.amount);
@@ -106,7 +106,7 @@ namespace UI
                     continue;
                 }
 
-                if (info.type == ProductType.Item &&
+                if (info.type == ProductType.Item && info.productID != ProductID.DisposableCleanser &&
                     _playerItem.OwnedItems.Any(item => item.Value > 0 && item.Key.ToString() == info.productID.ToString()))
                 {
                     continue;
@@ -154,7 +154,7 @@ namespace UI
                 itemNameText.text += $"{ingredientName} x{ingredient.amount}\n";
             }
 
-            itemNameText.text += $"{itemData.price}원";
+            itemNameText.text += $"금빛 조각 ×{itemData.goldFragmentCost}";
         }
     }
 }

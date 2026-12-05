@@ -18,22 +18,15 @@ namespace UI
         
         public GameObject itemButtonPrefab;
         public Transform itemListParent;
-        public TextMeshProUGUI goldAmount;
+        public TextMeshProUGUI goldFragmentAmount;
 
         private Dictionary<MushId, int> _ownedItems;
         private List<MushId> _itemKeys = new();
-        private Player.Player _player;
-
-        private void Start()
-        {
-            _player = Player.Player.Instance;
-        }
-
         private void OnEnable()
         {
             Player.Player.Instance.playerItem.OnMushChanged += RefreshInventory;
 
-            UpdateGoldAmount();
+            UpdateMetalAmount();
             LoadItemsFromPlayer();
             DisplayItemList();
         }
@@ -45,31 +38,23 @@ namespace UI
         
         private void RefreshInventory()
         {
-            UpdateGoldAmount();
+            UpdateMetalAmount();
             LoadItemsFromPlayer();
             DisplayItemList();
         }
 
         protected override void Act()
         {
-            if (Input.GetKeyDown(KeyCode.Space))
+            if (Input.GetKeyDown(KeyCode.Space) && SelectedIndex >= 0 && SelectedIndex < _itemKeys.Count &&
+                Player.Player.Instance.playerItem.TryDisassembleMush(_itemKeys[SelectedIndex]))
             {
-                if (_itemKeys.Count <= 0) return;
-                if (_ownedItems[_itemKeys[SelectedIndex]] == 0) return;
-                _player.playerItem.AddGold(mushDatabase.GetItemById(_itemKeys[SelectedIndex]).value);
-                // if (_itemKeys[SelectedIndex] == ItemId.Lantern)
-                // {
-                //     Player.Player.Instance.playerItem.hasLantern = false;
-                // }
-                _player.playerItem.UseMush(_itemKeys[SelectedIndex]);
                 SoundManager.Instance.Play(AudioCategory.UI, "Success");
-                RefreshInventory();
             }
         }
 
-        private void UpdateGoldAmount()
+        private void UpdateMetalAmount()
         {
-            goldAmount.text = Player.Player.Instance.playerItem.gold.ToString();
+            goldFragmentAmount.text = $"×{Player.Player.Instance.playerItem.goldFragments}";
         }
 
         private void LoadItemsFromPlayer()
@@ -88,13 +73,17 @@ namespace UI
             int index = 0;
             foreach (var id in _ownedItems.Keys)
             {
-                if (_ownedItems[id] == 0) continue;
+                if (_ownedItems[id] <= 0)
+                {
+                    continue;
+                }
+
                 _itemKeys.Add(id);
                 GameObject buttonObj = Instantiate(itemButtonPrefab, itemListParent);
                 MushInfo mushInfo = mushDatabase.GetItemById(id);
                 buttonObj.GetComponentsInChildren<Image>().FirstOrDefault(img => img.gameObject != buttonObj)!.sprite = mushInfo.sprite;
                 buttonObj.GetComponentInChildren<TextMeshProUGUI>().text = 
-                    $"{mushInfo.mushName}  x{_ownedItems[id]}\n가공 : {mushInfo.value}";
+                    $"{mushInfo.mushName}  x{_ownedItems[id]}\n금빛 조각 +{mushInfo.value}";
 
                 int capturedIndex = index;
                 buttonObj.GetComponent<Button>().onClick.AddListener(() =>

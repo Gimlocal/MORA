@@ -19,7 +19,7 @@ namespace UI
         public Image mushImage;
         public TextMeshProUGUI mushNameText;
         public TextMeshProUGUI mushDescriptionText;
-        public TextMeshProUGUI goldAmount;
+        public TextMeshProUGUI goldFragmentAmount;
 
         private Dictionary<MushId, int> _ownedMushes;
         private List<MushId> _mushKeys = new();
@@ -34,12 +34,14 @@ namespace UI
         private void OnEnable()
         {
             Player.Player.Instance.playerItem.OnMushChanged += RefreshInventory;
+            Player.Player.Instance.playerItem.OnGoldFragmentsChanged += UpdateMetalAmount;
             RefreshInventory();
         }
 
         private void OnDisable()
         {
             Player.Player.Instance.playerItem.OnMushChanged -= RefreshInventory;
+            Player.Player.Instance.playerItem.OnGoldFragmentsChanged -= UpdateMetalAmount;
         }
         
         private void RefreshInventory()
@@ -47,7 +49,7 @@ namespace UI
             LoadItemsFromPlayer();
             DisplayItemList();
             UpdateItemInfoUI();
-            UpdateGoldAmount();
+            UpdateMetalAmount();
         }
 
         protected override void Act()
@@ -87,9 +89,9 @@ namespace UI
             _ownedMushes = Player.Player.Instance.playerItem.OwnedMushes;
         }
         
-        private void UpdateGoldAmount()
+        private void UpdateMetalAmount()
         {
-            goldAmount.text = Player.Player.Instance.playerItem.gold.ToString();
+            goldFragmentAmount.text = $"×{Player.Player.Instance.playerItem.goldFragments}";
         }
 
         private void DisplayItemList()

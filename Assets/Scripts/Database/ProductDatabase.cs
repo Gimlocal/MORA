@@ -13,6 +13,7 @@ namespace Database
         HomeTicket,
         Lantern,
         Drill,
+        DisposableCleanser,
     }
 
     public enum ProductType
@@ -29,7 +30,7 @@ namespace Database
         public string name;
         [TextArea] public string description;
         public List<MushIngredient> ingredients;
-        public int price; 
+        [FormerlySerializedAs("price"), FormerlySerializedAs("metalCost")] public int goldFragmentCost;
         public ProductType type;
     }
     

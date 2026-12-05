@@ -2181,7 +2181,7 @@ GameObject:
   - component: {fileID: 3178144978655417829}
   - component: {fileID: 3673311634434643655}
   m_Layer: 5
-  m_Name: CoinAmount
+  m_Name: GoldFragmentAmount
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2317,7 +2317,7 @@ GameObject:
   - component: {fileID: 4835477069801030813}
   - component: {fileID: 1518413409007946074}
   m_Layer: 5
-  m_Name: CoinImage
+  m_Name: GoldFragmentIcon
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3522,7 +3522,7 @@ MonoBehaviour:
   mushImage: {fileID: 8390327208582849500}
   mushNameText: {fileID: 3299153298110278852}
   mushDescriptionText: {fileID: 1350221888176853573}
-  goldAmount: {fileID: 3673311634434643655}
+  goldFragmentAmount: {fileID: 3673311634434643655}
 --- !u!1 &7565403486680608856
 GameObject:
   m_ObjectHideFlags: 0

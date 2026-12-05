@@ -478,7 +478,7 @@ GameObject:
   - component: {fileID: 140917460}
   - component: {fileID: 140917462}
   m_Layer: 5
-  m_Name: SellingUI
+  m_Name: DisassemblyUI
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -565,7 +565,7 @@ MonoBehaviour:
   mushDatabase: {fileID: 11400000, guid: 50284e30729077045a0ad974cb52275b, type: 2}
   itemButtonPrefab: {fileID: 4485764140468248591, guid: b82c96c3a3be2e3418826e3ab0fdaf77, type: 3}
   itemListParent: {fileID: 647717377}
-  goldAmount: {fileID: 854742506}
+  goldFragmentAmount: {fileID: 854742506}
 --- !u!1 &178378475
 GameObject:
   m_ObjectHideFlags: 0
@@ -686,7 +686,7 @@ GameObject:
   - component: {fileID: 187087552}
   - component: {fileID: 187087551}
   m_Layer: 5
-  m_Name: CoinAmount
+  m_Name: GoldFragmentAmount
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2838,7 +2838,7 @@ GameObject:
   - component: {fileID: 729801025}
   - component: {fileID: 729801024}
   m_Layer: 5
-  m_Name: SellList
+  m_Name: DisassemblyList
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2945,7 +2945,7 @@ GameObject:
   - component: {fileID: 730708213}
   - component: {fileID: 730708212}
   m_Layer: 5
-  m_Name: CoinImage
+  m_Name: GoldFragmentIcon
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3415,7 +3415,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uD310\uB9E4"
+  m_text: "분해"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 3258bcab40d0a064a99224d8e6df95ec, type: 2}
   m_sharedMaterial: {fileID: 4298224050607869256, guid: 8d1f853f9e16f9c4eac31523f3bc67a3, type: 2}
@@ -3650,7 +3650,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &830317279
 Transform:
   m_ObjectHideFlags: 0
@@ -3935,7 +3935,7 @@ GameObject:
   - component: {fileID: 854742507}
   - component: {fileID: 854742506}
   m_Layer: 5
-  m_Name: CoinAmount
+  m_Name: GoldFragmentAmount
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6101,7 +6101,7 @@ GameObject:
   - component: {fileID: 1365362941}
   - component: {fileID: 1365362940}
   m_Layer: 5
-  m_Name: CoinImage
+  m_Name: GoldFragmentIcon
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6266,7 +6266,7 @@ MonoBehaviour:
   mushDatabase: {fileID: 11400000, guid: 50284e30729077045a0ad974cb52275b, type: 2}
   itemButtonPrefab: {fileID: 5832680988436288368, guid: 6777fc545ee04b64a90037e2f12438b7, type: 3}
   itemListParent: {fileID: 649041502}
-  goldAmount: {fileID: 187087551}
+  goldFragmentAmount: {fileID: 187087551}
   itemImage: {fileID: 445116253}
   itemNameText: {fileID: 781167969}
   itemDescriptionText: {fileID: 1430953610}
@@ -6327,7 +6327,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uD310\uB9E4"
+  m_text: "분해"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 3258bcab40d0a064a99224d8e6df95ec, type: 2}
   m_sharedMaterial: {fileID: 4325974266020320250, guid: 3258bcab40d0a064a99224d8e6df95ec, type: 2}
@@ -9421,7 +9421,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uAD6C\uB9E4"
+  m_text: "제작"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 3258bcab40d0a064a99224d8e6df95ec, type: 2}
   m_sharedMaterial: {fileID: 4325974266020320250, guid: 3258bcab40d0a064a99224d8e6df95ec, type: 2}
@@ -11774,7 +11774,7 @@ GameObject:
   - component: {fileID: 1969011323877022237}
   - component: {fileID: 1969011323877022238}
   m_Layer: 0
-  m_Name: SellingMachine
+  m_Name: DisassemblyMachine
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

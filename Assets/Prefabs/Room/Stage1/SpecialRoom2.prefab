@@ -630,7 +630,7 @@ GameObject:
   - component: {fileID: 2460577953517245836}
   - component: {fileID: 5156789918119353707}
   m_Layer: 5
-  m_Name: CoinImage
+  m_Name: GoldFragmentIcon
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2960,7 +2960,7 @@ MonoBehaviour:
   mushDatabase: {fileID: 11400000, guid: 50284e30729077045a0ad974cb52275b, type: 2}
   itemButtonPrefab: {fileID: 5832680988436288368, guid: 6777fc545ee04b64a90037e2f12438b7, type: 3}
   itemListParent: {fileID: 5927365814482941624}
-  goldAmount: {fileID: 4506645679065822494}
+  goldFragmentAmount: {fileID: 4506645679065822494}
   itemImage: {fileID: 6604781943645287189}
   itemNameText: {fileID: 6603775265519278095}
   itemDescriptionText: {fileID: 1435751806505348691}
@@ -3102,7 +3102,7 @@ GameObject:
   - component: {fileID: 2728215630463088834}
   - component: {fileID: 4506645679065822494}
   m_Layer: 5
-  m_Name: CoinAmount
+  m_Name: GoldFragmentAmount
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

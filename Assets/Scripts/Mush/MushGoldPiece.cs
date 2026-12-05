@@ -11,7 +11,7 @@ namespace Mush
 
         protected override void Obtain()
         {
-            Player.Player.Instance.playerItem.AddGold(mushInfo.value * 2);
+            Player.Player.Instance.playerItem.AddGoldFragments(mushInfo.value * 2);
         }
         
         protected override void ObtainSound()
