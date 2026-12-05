@@ -17,43 +17,32 @@ namespace UI
 
         private void Awake()
         {
-            FadeCanvas(false);
+            miniMapCanvas.alpha = 0f;
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
 
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.Tab))
+            if (Input.GetKeyDown(KeyCode.Tab) &&
+                SceneDatabase.GetSceneType(SceneManager.GetActiveScene().name) == SceneType.Underground &&
+                Player.Player.Instance != null && Player.Player.Instance.playerItem.HasItem(ItemId.Scanner))
             {
-                if (SceneDatabase.GetSceneType(SceneManager.GetActiveScene().name) == SceneType.Underground
-                    && Player.Player.Instance.playerItem.HasItem(ItemId.Scanner))
-                {
-                    FadeCanvas(!_isActive);
-                }
+                _isActive = !_isActive;
+                _tween?.Kill();
+                _tween = miniMapCanvas.DOFade(_isActive ? 1f : 0f, FadeDuration).SetEase(Ease.OutCubic);
             }
         }
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (SceneDatabase.GetSceneType(scene.name) != SceneType.Underground)
-            {
-                FadeCanvas(false);
-            }
-        }
-
-        private void FadeCanvas(bool flag)
-        {
-            if (_tween != null && _tween.IsActive())
-            {
-                return;
-            }
-            
-            _isActive = flag;
-            _tween = miniMapCanvas.DOFade(flag ? 1f : 0f, FadeDuration).SetEase(Ease.OutCubic);
+            _tween?.Kill();
+            _isActive = false;
+            miniMapCanvas.alpha = 0f;
         }
 
         private void OnDestroy()
         {
+            _tween?.Kill();
             SceneManager.sceneLoaded -= OnSceneLoaded;
         }
     }

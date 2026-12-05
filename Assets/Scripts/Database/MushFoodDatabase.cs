@@ -13,6 +13,7 @@ namespace Database
         public List<MushIngredient> ingredients;
         [TextArea] public string description;
         public MushFoodEffect mushFoodEffect;
+        public bool availableInKitchen = true;
     }
     
     [System.Serializable]
@@ -75,7 +76,7 @@ namespace Database
 
         private void IncreaseMaxCorruption()
         {
-            Player.Player.Instance.playerStat.maxCorruption += 20f;
+            Player.Player.Instance.playerStat.IncreaseMaxCorruption(20f);
         }
 
         private void IncreasePower()

@@ -719,6 +719,8 @@ MonoBehaviour:
   roomStride: {x: 16, y: 9}
   randomSeed: 1
   seed: 0
+  startScanner: {fileID: 7547521634171596850, guid: 9a48113959ffd5a45b5b062b343833c6, type: 3}
+  startScannerOffset: {x: 0, y: -1.5}
   stage: 1
   specialCount: 1
   normalBias: 0.7

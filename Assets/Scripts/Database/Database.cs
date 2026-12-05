@@ -8,6 +8,8 @@ namespace Database
     public class PlayerData
     {
         public List<ItemData> ownedItems = new();
+        public List<ItemData> inventory = new();
+        public ToolName selectedTool;
         public List<string> tools = new List<string> {"Pickaxe"};
         public int gold = 0;
         public int suitLevel = 0;
@@ -22,6 +24,7 @@ namespace Database
         public string sceneName = "MORA-0";
         public Vector3 playerPosition = new Vector3(-19.7f, 3.42f, 0);
         public float lastMovementX = 1;
+        public Vector2Int facing;
     }
 
     [System.Serializable]

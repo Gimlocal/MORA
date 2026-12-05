@@ -1,4 +1,3 @@
-using Player;
 using UnityEngine;
 
 namespace Tool
@@ -25,6 +24,12 @@ namespace Tool
         public string toolKName;
         [TextArea] public string toolDescription;
         
-        public abstract void Mining();
+        public abstract void Mining(Vector2Int direction);
+
+        protected void SetSwingSorting(Vector2Int direction)
+        {
+            SpriteRenderer body = Player.Player.Instance.playerSprite.GetComponent<SpriteRenderer>();
+            GetComponent<SpriteRenderer>().sortingOrder = body.sortingOrder + (direction.y > 0 ? -1 : 1);
+        }
     }
 }

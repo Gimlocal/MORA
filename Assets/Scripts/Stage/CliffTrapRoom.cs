@@ -2,7 +2,7 @@ using System.Collections;
 using Cam;
 using UnityEngine;
 using DG.Tweening;
-using UnityEngine.Serialization;
+using UnityEngine.Rendering;
 using UnityEngine.Tilemaps;
 
 namespace Stage
@@ -25,6 +25,8 @@ namespace Stage
         private Collider2D _playerCollider;
         private Vector3 _safePos;
         private int _groundOrder;
+        private SortingGroup _playerSorting;
+        private int _playerOrder;
         
         private void Start()
         {
@@ -32,6 +34,8 @@ namespace Stage
             _playerSprite = _player.playerSprite.GetComponent<SpriteRenderer>();
             _playerCollider = _player.GetComponent<Collider2D>();
             _safePos = _player.transform.position;
+            _playerSorting = _player.GetComponent<SortingGroup>();
+            _playerOrder = _playerSorting.sortingOrder;
             _groundOrder = groundTilemap.GetComponent<TilemapRenderer>().sortingOrder;
         }
         
@@ -83,9 +87,10 @@ namespace Stage
             _isFalling = true;
             _player.playerMovement.canMove = false;
             _player.playerMining.canMine = false;
+            _player.playerMining.StopMining();
             _playerCollider.enabled = false;
 
-            _playerSprite.sortingOrder = _groundOrder - 1;
+            _playerSorting.sortingOrder = _groundOrder - 1;
             float playerDirection = _playerSprite.flipX ? 1 : -1;
             
             Sequence seq = DOTween.Sequence();
@@ -107,7 +112,7 @@ namespace Stage
             _player.playerStat.Corrupt(corruptAmount);
             _player.transform.localRotation = Quaternion.identity;
             _player.transform.localScale = new Vector3(0.3f, 0.3f, 1f);
-            _playerSprite.sortingOrder =  _groundOrder + 1;
+            _playerSorting.sortingOrder = _playerOrder;
             _player.playerMovement.StopPlayer();
             _player.transform.position = _safePos;
             _playerSprite.enabled = true;

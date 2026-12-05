@@ -56,7 +56,7 @@ namespace UI
             {
                 if (_itemKeys.Count <= 0) return;
                 if (_ownedItems[_itemKeys[SelectedIndex]] == 0) return;
-                _player.playerItem.gold += mushDatabase.GetItemById(_itemKeys[SelectedIndex]).value;
+                _player.playerItem.AddGold(mushDatabase.GetItemById(_itemKeys[SelectedIndex]).value);
                 // if (_itemKeys[SelectedIndex] == ItemId.Lantern)
                 // {
                 //     Player.Player.Instance.playerItem.hasLantern = false;

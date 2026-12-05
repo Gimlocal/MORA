@@ -22,7 +22,7 @@ namespace Object
 
         private void Update()
         {
-            if (_isPlayerInRange && Input.GetKeyDown(KeyCode.Z) 
+            if (_isPlayerInRange && Input.GetKeyDown(KeyCode.Z) && GameManager.UIManager.uIList.Count == 0
                                  && Player.Player.Instance.playerItem.suitLevel >= portalRestriction)
             {
                 SceneManager.sceneLoaded += OnSceneLoaded;
@@ -35,7 +35,7 @@ namespace Object
             if (other.CompareTag("Player"))
             {
                 _isPlayerInRange = true;
-                Player.Player.Instance.playerMining.canMine = false;
+                Player.Player.Instance.playerMining.SetInteractionInRange(this, true);
                 canvas.gameObject.SetActive(true);
             }
         }
@@ -45,14 +45,15 @@ namespace Object
             if (other.CompareTag("Player"))
             {
                 _isPlayerInRange = false;
-                Player.Player.Instance.playerMining.canMine = true;
+                Player.Player.Instance.playerMining.SetInteractionInRange(this, false);
                 canvas.gameObject.SetActive(false);
             }
         }
         
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            Player.Player.Instance.playerMining.canMine = true;
+            Player.Player.Instance.playerMining.SetInteractionInRange(this, false);
+            Player.Player.Instance.playerMovement.StopPlayer();
             Player.Player.Instance.transform.position = _portalData.targetPos;
             
             SceneManager.sceneLoaded -= OnSceneLoaded;

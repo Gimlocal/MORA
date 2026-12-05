@@ -94,7 +94,10 @@ namespace Database
 
         private void SetPosition(Scene scene, LoadSceneMode mode)
         {
-            Player.Player.Instance.transform.position = new Vector3(-19.7f, 3.42f, 0);
+            Player.Player player = Player.Player.Instance;
+            player.playerMovement.StopPlayer();
+            player.transform.position = new Vector3(-19.7f, 3.42f, 0f);
+            player.playerMovement.canMove = true;
             SceneManager.sceneLoaded -= SetPosition;
         }
         #endregion

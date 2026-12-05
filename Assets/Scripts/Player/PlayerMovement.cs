@@ -1,7 +1,5 @@
-using System;
 using Sound;
 using UnityEngine;
-using UnityEngine.Serialization;
 
 namespace Player
 {
@@ -12,7 +10,10 @@ namespace Player
         private Animator _playerAnim;
         private Vector2 _movement;
         public bool canMove = true;
-        public float lastMovementX = 1;
+        public Vector2Int Facing { get; private set; } = Vector2Int.right;
+        public bool IsFacingLeft { get; private set; }
+
+        private Vector2Int _previousInput;
         private static readonly int IsWalking = Animator.StringToHash("isWalking");
 
         private void Awake()
@@ -24,44 +25,88 @@ namespace Player
         {
             _playerSr = Player.Instance.playerSprite.GetComponent<SpriteRenderer>();
             _playerAnim = Player.Instance.playerSprite.GetComponent<Animator>();
+            SetFacing(Facing);
+        }
+
+        private void Update()
+        {
+            ReadMovementInput();
         }
 
         private void FixedUpdate()
         {
-            if (!canMove) return;
-            Move();
-            FacingDirection();
+            if (!canMove)
+            {
+                return;
+            }
+
+            ReadMovementInput();
+            _playerAnim.SetBool(IsWalking, _movement != Vector2.zero);
+            SoundManager.Instance.PlayWalk(_movement != Vector2.zero);
+
+            PlayerStat stat = Player.Instance.playerStat;
+            Vector2 velocity = _playerRb.linearVelocity;
+            _playerRb.linearVelocity = Vector2.Lerp(
+                velocity, _movement * stat.MoveSpeed, stat.moveAcceleration * Time.fixedDeltaTime);
         }
 
-        private void Move()
+        public void ReadMovementInput()
         {
-            _movement.x = 0; _movement.y = 0;
-            
-            if (Input.GetKey(KeyCode.LeftArrow)) _movement.x = lastMovementX = -1;
-            if (Input.GetKey(KeyCode.RightArrow)) _movement.x = lastMovementX = 1;
-            if (Input.GetKey(KeyCode.UpArrow)) _movement.y = 1;
-            if (Input.GetKey(KeyCode.DownArrow)) _movement.y = -1;
+            if (!canMove)
+            {
+                return;
+            }
 
-            _playerAnim.SetBool(IsWalking, _movement != Vector2.zero);
-            _movement.Normalize();
-            SoundManager.Instance.PlayWalk(_movement != Vector2.zero);
-            
-            Vector2 velocity = _playerRb.linearVelocity;
-            velocity = Vector2.Lerp(velocity, _movement * Player.Instance.playerStat.moveSpeed, Player.Instance.playerStat.moveAcceleration * Time.fixedDeltaTime);
-            _playerRb.linearVelocity = velocity;
+            int x = (Input.GetKey(KeyCode.RightArrow) ? 1 : 0) - (Input.GetKey(KeyCode.LeftArrow) ? 1 : 0);
+            int y = (Input.GetKey(KeyCode.UpArrow) ? 1 : 0) - (Input.GetKey(KeyCode.DownArrow) ? 1 : 0);
+            ApplyMovementInput(new Vector2Int(x, y));
+        }
+
+        private void ApplyMovementInput(Vector2Int input)
+        {
+            _movement = ((Vector2)input).normalized;
+
+            bool preferVertical = input.x == 0 ||
+                (input.x == _previousInput.x && (input.y != _previousInput.y || Facing.y == input.y));
+            if (input.y != 0 && preferVertical)
+            {
+                Facing = new Vector2Int(0, input.y);
+            }
+            else if (input.x != 0)
+            {
+                Facing = new Vector2Int(input.x, 0);
+            }
+
+            ApplySpriteFacing(input.x);
+            _previousInput = input;
+        }
+
+        public void SetFacing(Vector2Int direction)
+        {
+            Facing = direction;
+            ApplySpriteFacing(direction.x);
+        }
+
+        private void ApplySpriteFacing(int horizontal)
+        {
+            if (horizontal != 0)
+            {
+                IsFacingLeft = horizontal < 0;
+            }
+
+            if (_playerSr != null)
+            {
+                _playerSr.flipX = IsFacingLeft;
+            }
         }
 
         public void StopPlayer()
         {
             _playerAnim.SetBool(IsWalking, false);
             _movement = Vector2.zero;
+            _previousInput = Vector2Int.zero;
             SoundManager.Instance.PlayWalk(false);
             _playerRb.linearVelocity = Vector2.zero;
-        }
-
-        private void FacingDirection()
-        {
-            _playerSr.flipX = lastMovementX < 0;
         }
     }
 }

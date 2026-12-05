@@ -27,7 +27,7 @@ namespace Object
             if (other.CompareTag("Player"))
             {
                 IsPlayerInRange = true;
-                Player.playerMining.canMine = false;
+                Player.playerMining.SetInteractionInRange(this, true);
             }
         }
 
@@ -36,7 +36,7 @@ namespace Object
             if (other.CompareTag("Player"))
             {
                 IsPlayerInRange = false;
-                Player.playerMining.canMine = true;
+                Player.playerMining.SetInteractionInRange(this, false);
             }
         }
     }

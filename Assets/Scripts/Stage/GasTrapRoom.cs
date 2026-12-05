@@ -1,10 +1,6 @@
-using System;
 using System.Collections;
 using Player;
-using Unity.VisualScripting;
 using UnityEngine;
-using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 
 namespace Stage
 {
@@ -14,40 +10,45 @@ namespace Stage
         [SerializeField] private float damage;
         private Coroutine _gasTrapCoroutine;
         private PlayerStat _stat;
-        
-        private Volume _volume;
-        private DepthOfField _depthOfField;
-
-        private void Start()
-        {
-            _stat = Player.Player.Instance.playerStat;
-
-            if (Camera.main != null)
-            {
-                _volume = Camera.main.GetComponent<Volume>();
-                _volume.profile.TryGet(out _depthOfField);
-            }
-        }
 
         protected override void OnTriggerEnter2D(Collider2D other)
         {
-            base.OnTriggerEnter2D(other);
-            if (other.CompareTag("Player"))
+            if (IsInRoom || !other.CompareTag("Player"))
             {
-                _stat.isInGasTrap = true;
-                // BlurEffect();
-                // _stat.ApplyPenalty();
-                _gasTrapCoroutine = StartCoroutine(GasTrapCoroutine());
+                return;
             }
+
+            base.OnTriggerEnter2D(other);
+            _stat = Player.Player.Instance.playerStat;
+            _stat.isInGasTrap = true;
+            _gasTrapCoroutine = StartCoroutine(GasTrapCoroutine());
         }
 
         protected override void OnPlayerLeftRoom()
         {
             base.OnPlayerLeftRoom();
-            _stat.isInGasTrap = false;
-            // RemoveEffect();
-            // _stat.CheckCorruptionState();
+            StopGasExposure();
+        }
+
+        private void OnDisable()
+        {
+            StopGasExposure();
+        }
+
+        private void StopGasExposure()
+        {
+            if (_gasTrapCoroutine == null)
+            {
+                return;
+            }
+
             StopCoroutine(_gasTrapCoroutine);
+            _gasTrapCoroutine = null;
+            if (_stat != null)
+            {
+                _stat.isInGasTrap = false;
+                _stat.CheckCorruptionState();
+            }
         }
 
         private IEnumerator GasTrapCoroutine()
@@ -57,18 +58,6 @@ namespace Stage
                 yield return new WaitForSeconds(damageDelay);
                 _stat.Corrupt(damage);
             }
-        }
-
-        private void BlurEffect()
-        {
-            _depthOfField.mode.value = DepthOfFieldMode.Gaussian;
-            _depthOfField.mode.overrideState = true;
-        }
-
-        private void RemoveEffect()
-        {
-            _depthOfField.mode.value = DepthOfFieldMode.Off;
-            _depthOfField.mode.overrideState = true;
         }
     }
 }

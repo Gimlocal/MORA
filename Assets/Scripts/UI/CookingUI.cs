@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Database;
 using Mush;
 using Object;
@@ -26,14 +27,14 @@ namespace UI
 
         private void Start()
         {
-            _mushFoodInfo = mushFoodDatabase.mushFoodInfo;
+            _mushFoodInfo = mushFoodDatabase.mushFoodInfo.Where(food => food.availableInKitchen).ToArray();
             DisplayItemList();
             UpdateItemInfoUI();
         }
 
         protected override void Act()
         {
-            if (Input.GetKeyDown(KeyCode.Space))
+            if (Input.GetKeyDown(KeyCode.Space) && SelectedIndex >= 0 && SelectedIndex < _mushFoodInfo.Length)
             {
                 Dictionary<MushId, int> ownedItems = Player.Player.Instance.playerItem.OwnedMushes;
                 var foodInfo = _mushFoodInfo[SelectedIndex];

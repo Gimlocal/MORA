@@ -48,6 +48,22 @@ namespace UI
             }
         }
 
+        public void CloseAll()
+        {
+            foreach (UIBase ui in uIList)
+            {
+                if (ui != null)
+                {
+                    ui.top = false;
+                    ui.CloseUI();
+                }
+            }
+
+            uIList.Clear();
+            isOptionOpened = false;
+            optionPanel.SetActive(false);
+        }
+
         private void ManageUI()
         {
             if (Input.GetKeyDown(KeyCode.Escape))

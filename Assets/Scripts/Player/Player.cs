@@ -11,7 +11,6 @@ namespace Player
 
         public PlayerMovement playerMovement;
         public PlayerMining playerMining;
-        public PlayerSorting playerSorting;
         public PlayerItem playerItem;
         public PlayerStat playerStat;
         public GameObject playerSprite;

@@ -1,10 +1,7 @@
 using System;
 using System.Collections.Generic;
-using Sound;
 using Tool;
-using UI;
 using UnityEngine;
-using UnityEngine.Serialization;
 
 namespace Player
 {
@@ -14,29 +11,68 @@ namespace Player
         public ToolName toolName;
         public bool canMine = true;
 
-        private Tools _tool;
+        private readonly HashSet<MonoBehaviour> _nearbyInteractions = new();
+        private Tools _activeTool;
         public event Action OnToolsChanged;
 
         private void Update()
         {
-            if (!canMine) return;
-            Mining();
+            _nearbyInteractions.RemoveWhere(interaction => interaction == null || !interaction.isActiveAndEnabled);
+
+            PlayerMovement movement = Player.Instance.playerMovement;
+            if (!canMine || !movement.canMove || _nearbyInteractions.Count > 0 || GameManager.UIManager.uIList.Count > 0)
+            {
+                StopMining();
+                return;
+            }
+
+            if (!Input.GetKeyDown(KeyCode.Z) || (_activeTool != null && _activeTool.gameObject.activeSelf))
+            {
+                return;
+            }
+
+            _activeTool = tools.Find(tool => tool != null && tool.toolName == toolName);
+            if (_activeTool == null)
+            {
+                return;
+            }
+
+            movement.ReadMovementInput();
+            _activeTool.gameObject.SetActive(true);
+            _activeTool.Mining(movement.Facing);
         }
-        
+
+        public void SetInteractionInRange(MonoBehaviour interaction, bool inRange)
+        {
+            if (inRange)
+            {
+                _nearbyInteractions.Add(interaction);
+                StopMining();
+            }
+            else
+            {
+                _nearbyInteractions.Remove(interaction);
+            }
+        }
+
+        public void StopMining()
+        {
+            if (_activeTool != null)
+            {
+                _activeTool.gameObject.SetActive(false);
+                _activeTool = null;
+            }
+        }
+
         public void AddTool(Tools tool)
         {
             tools.Add(tool);
             OnToolsChanged?.Invoke();
         }
 
-        private void Mining()
+        public void NotifyToolsChanged()
         {
-            if (Input.GetKeyDown(KeyCode.Z) && GameManager.UIManager.uIList.Count == 0)
-            {
-                _tool = tools.Find(t => t.toolName == toolName);
-                _tool.gameObject.SetActive(true);
-                _tool.Mining();
-            }
+            OnToolsChanged?.Invoke();
         }
     }
 }

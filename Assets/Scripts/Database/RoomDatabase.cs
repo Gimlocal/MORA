@@ -21,7 +21,7 @@ namespace Database
     public enum RoomType
     {
         Start,
-        Boss,
+        Exit,
         Normal,
         Special,
         Trap,

@@ -37,29 +37,23 @@ namespace Object
 
         protected virtual void OnTriggerEnter2D(Collider2D other)
         {
-            if (other.CompareTag("Tool"))
+            if (other.CompareTag("Tool") && other.TryGetComponent(out Tools tool) && tool.toolType == ToolType.OneTime)
             {
-                Tools tool = other.gameObject.GetComponent<Tools>();
-                if (tool.toolType == ToolType.OneTime)
-                {
-                    OnAttacked(Player.Player.Instance.playerStat.power, tool);
-                }
+                OnAttacked(Player.Player.Instance.playerStat.power, tool);
             }
         }
 
         protected virtual void OnTriggerStay2D(Collider2D other)
         {
-            if (other.CompareTag("Player"))
+            if (!other.CompareTag("Tool") || !other.TryGetComponent(out Tools tool) || tool.toolType != ToolType.Continuous)
             {
-                Tools tool = other.gameObject.GetComponent<Tools>();
-                if (tool.toolType == ToolType.Continuous)
-                {
-                    if (Time.time >= _lastAttackedTime + tool.mineInterval)
-                    {
-                        OnAttacked(Player.Player.Instance.playerStat.power / 3 * 2, tool);
-                        _lastAttackedTime = Time.time;
-                    }
-                }
+                return;
+            }
+
+            if (Time.time >= _lastAttackedTime + tool.mineInterval)
+            {
+                OnAttacked(Mathf.Max(1f, Player.Player.Instance.playerStat.power * (2f / 3f)), tool);
+                _lastAttackedTime = Time.time;
             }
         }
 

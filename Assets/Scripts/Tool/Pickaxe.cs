@@ -8,13 +8,7 @@ namespace Tool
 {
     public class Pickaxe : Tools
     {
-        private Coroutine _miningCoroutine;
         private Tween _miningTween;
-        
-        private Vector2 _startPos;
-        private float _startAngle;
-        private float _endAngle;
-        
         private Collider2D _collider;
 
         private void Awake()
@@ -22,39 +16,55 @@ namespace Tool
             _collider = GetComponent<Collider2D>();
         }
 
-        public override void Mining()
+        public override void Mining(Vector2Int direction)
         {
-            if (_miningCoroutine != null) return;
             SoundManager.Instance.Play(AudioCategory.Tool, audioKey);
-            _miningCoroutine = StartCoroutine(MiningCoroutine(Player.Player.Instance.playerStat.axeSpeed));
+            SetSwingSorting(direction);
+            var player = Player.Player.Instance;
+            StartCoroutine(Swing(direction, player.playerStat.AxeSpeed, player.playerMovement.IsFacingLeft));
         }
-        
-        private IEnumerator MiningCoroutine(float duration)
+
+        private IEnumerator Swing(Vector2Int direction, float duration, bool facingLeft)
         {
-            if (Player.Player.Instance.playerMovement.lastMovementX > 0)
+            bool mirror = direction.x < 0;
+            if (direction.y > 0)
             {
-                transform.localScale = new Vector3(1, 1, 1);
-                _startPos = (Vector2)Player.Player.Instance.transform.position + new Vector2(0.1f, 1.2f) * Player.Player.Instance.transform.localScale;
-                _startAngle = 70f;
-                _endAngle = -30f;
+                mirror = !facingLeft;
             }
-            else
+            else if (direction.y < 0)
             {
-                transform.localScale = new Vector3(-1, 1, 1);
-                _startPos = (Vector2)Player.Player.Instance.transform.position + new Vector2(-0.1f, 1.2f) * Player.Player.Instance.transform.localScale;
-                _startAngle = -70f;
-                _endAngle = 30f;
+                mirror = facingLeft;
             }
-            transform.position = _startPos;
-            transform.rotation = Quaternion.Euler(0, 0, _startAngle);
-            _miningTween = transform.DORotate(new Vector3(0f, 0, _endAngle), duration).SetEase(Ease.InOutCubic);
-            yield return new WaitForSeconds(duration / 5 * 4);
+
+            float side = mirror ? -1f : 1f;
+            float directionAngle = direction.y * 90f;
+            float startAngle = (directionAngle + 70f) * side;
+            float endAngle = (directionAngle - 30f) * side;
+
+            transform.localScale = new Vector3(side, 1f, 1f);
+            transform.localPosition = new Vector3(direction.x * 0.1f, 1.2f, 0f);
+            transform.localRotation = Quaternion.Euler(0f, 0f, startAngle);
+
+            _miningTween = transform.DOLocalRotate(new Vector3(0f, 0f, endAngle), duration)
+                .SetEase(Ease.InOutCubic);
+
+            yield return new WaitForSeconds(duration * 0.8f);
             _collider.enabled = true;
-            yield return _miningTween.WaitForCompletion();
-            _collider.enabled = false;
+            if (_miningTween.IsActive())
+            {
+                yield return _miningTween.WaitForCompletion();
+            }
+
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
             gameObject.SetActive(false);
-            
-            _miningCoroutine = null;
+        }
+
+        private void OnDisable()
+        {
+            _miningTween?.Kill();
+            _miningTween = null;
+            _collider.enabled = false;
         }
     }
 }

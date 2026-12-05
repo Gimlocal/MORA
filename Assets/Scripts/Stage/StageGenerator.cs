@@ -26,7 +26,9 @@ namespace Stage
         public bool randomSeed = true;
         public int seed;
 
-        [Header("Room Settings")] 
+        [Header("Room Settings")]
+        [SerializeField] private GameObject startScanner;
+        [SerializeField] private Vector2 startScannerOffset = new Vector2(0f, -1.5f);
         [SerializeField] private int stage = 1;
         [SerializeField, Min(0)] private int specialCount = 2;
         [SerializeField, Range(0f, 1f)] private float normalBias = 0.7f;
@@ -99,13 +101,16 @@ namespace Stage
                 lastDirOf[next] = dir; // 다음 노드도 이동 방향 기록
             }
 
-            // 가장 먼 곳 = 보스방
-            Vector2Int boss = start;
-            double dist = -1;
-            foreach (var k in _nodes.Keys)
+            Vector2Int exit = start;
+            float farthestDistance = -1f;
+            foreach (Vector2Int cell in _nodes.Keys)
             {
-                double d = Sqrt(Pow(Abs(k.x - start.x),2) + Pow(Abs(k.y - start.y),2 ));
-                if (d > dist) { dist = d; boss = k; }
+                float distance = (cell - start).sqrMagnitude;
+                if (distance > farthestDistance)
+                {
+                    farthestDistance = distance;
+                    exit = cell;
+                }
             }
 
             // 문 방향 세팅
@@ -119,16 +124,23 @@ namespace Stage
                 n.Direction = m;
             }
 
-            AssignTypes(start, boss);
+            AssignTypes(start, exit);
             BuildWorld();
-            SetMiniMap(start, boss);
+            Transform startRoom = _nodes[start].Room.transform;
+            if (startScanner != null && !Player.Player.Instance.playerItem.HasItem(ItemId.Scanner))
+            {
+                Vector3 scannerPosition = startRoom.position + (Vector3)startScannerOffset;
+                Instantiate(startScanner, scannerPosition, Quaternion.identity, startRoom);
+            }
+
+            SetMiniMap(start);
 
             _player.transform.position = new Vector3(
                 (start.x - (gridSize.x - 1) / 2f) * roomStride.x,
                 (start.y - (gridSize.y - 1) / 2f) * roomStride.y,
                 0f);
             
-            Debug.Log($"GridStage generated: seed {seed}, rooms {_nodes.Count}, start {start}, boss {boss}");
+            Debug.Log($"GridStage generated: seed {seed}, rooms {_nodes.Count}, start {start}, exit {exit}");
         }
         
         public Vector2Int WorldToGrid(Vector3 world) 
@@ -178,7 +190,7 @@ namespace Stage
         }
 
         // 방 타입 설정
-        private void AssignTypes(Vector2Int start, Vector2Int boss)
+        private void AssignTypes(Vector2Int start, Vector2Int exit)
         {
             var all = roomDB.Rooms ?? new List<RoomInfo>();
             if (all.Count == 0)
@@ -187,9 +199,8 @@ namespace Stage
                 return;
             }
 
-            // 시작, 보스, 일반방들을 분리
             var startCandidates = all.Where(r => r.roomType == RoomType.Start && r.stage == stage).ToList();
-            var bossCandidates  = all.Where(r => r.roomType == RoomType.Boss && r.stage == stage).ToList();
+            var exitCandidates  = all.Where(r => r.roomType == RoomType.Exit && r.stage == stage).ToList();
             var normalCandidates = all.Where(r => r.roomType == RoomType.Normal && r.stage == stage).ToList();
             var specialCandidates = all.Where(r => r.roomType == RoomType.Special && r.stage == stage).ToList();
             var trapCandidates = all.Where(r => r.roomType == RoomType.Trap && r.stage == stage).ToList();
@@ -197,12 +208,11 @@ namespace Stage
             // 특수방이 사용됐는지 체크
             var usedUniques = new HashSet<int>();
 
-            // 시작, 보스 먼저 설정
             _nodes[start].Type = WeightedPickWithDoors(startCandidates, _nodes[start].Direction, usedUniques);
-            _nodes[boss].Type  = WeightedPickWithDoors(bossCandidates,  _nodes[boss].Direction,  usedUniques);
+            _nodes[exit].Type  = WeightedPickWithDoors(exitCandidates,  _nodes[exit].Direction,  usedUniques);
 
             var remainingKeys = _nodes.Keys
-                .Where(k => k != start && k != boss)
+                .Where(k => k != start && k != exit)
                 .ToList();
             
             int specialsToPlace = Min(specialCount, remainingKeys.Count);
@@ -345,7 +355,7 @@ namespace Stage
         {
             public Vector2Int gridPos;
             public DoorMask doors;
-            public RoomType roomType; // Start/Normal/Special/Trap/Boss
+            public RoomType roomType; // Start/Normal/Special/Trap/Exit
         }
 
         private NodeSnapshot MakeSnapshot(Node n) => new NodeSnapshot 
@@ -355,7 +365,7 @@ namespace Stage
             roomType = n.Type?.roomType ?? RoomType.Normal
         };
         
-        private void SetMiniMap(Vector2Int start, Vector2Int boss) 
+        private void SetMiniMap(Vector2Int start)
         {
             var list = _nodes.Values.Select(MakeSnapshot).ToList();
             _minimap.SetMiniMap(list, start, this);

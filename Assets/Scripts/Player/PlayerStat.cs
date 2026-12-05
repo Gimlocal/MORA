@@ -19,6 +19,8 @@ namespace Player
         public float corruption;
         public float maxCorruption;
         public float power;
+        public float MoveSpeed => _isPenaltyApplied ? moveSpeed * moveSpeedPenaltyRatio : moveSpeed;
+        public float AxeSpeed => _isPenaltyApplied ? axeSpeed * axeSpeedPenaltyRatio : axeSpeed;
 
         [Header("Penalty Value")] 
         [SerializeField] private float moveSpeedPenaltyRatio;
@@ -117,16 +119,12 @@ namespace Player
         public void ApplyPenalty()
         {
             _isPenaltyApplied = true;
-            moveSpeed *= moveSpeedPenaltyRatio;
-            axeSpeed *= axeSpeedPenaltyRatio;
             _vignette.intensity.value = firstVignetteIntensity;
         }
 
         public void RemovePenalty()
         {
             _isPenaltyApplied = false;
-            moveSpeed /= moveSpeedPenaltyRatio;
-            axeSpeed /= axeSpeedPenaltyRatio;
             _vignette.intensity.value = 0f;
         }
 
@@ -165,7 +163,8 @@ namespace Player
             PlayerMovement movement = Player.Instance.playerMovement;
             movement.canMove = false;
             movement.StopPlayer();
-            int dir = movement.lastMovementX > 0 ? -1 : 1;
+            Player.Instance.playerMining.StopMining();
+            int dir = movement.Facing.x >= 0 ? -1 : 1;
             float angle = 90 * dir;
             Player.Instance.playerSprite.transform.DORotate(new Vector3(0, 0, angle), 0.3f).SetEase(Ease.InSine)
                 .OnComplete(() =>
@@ -179,9 +178,9 @@ namespace Player
 
         private void DeadSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            corruption = 0;
-            OnCorruptionChanged?.Invoke();
-            CheckCorruptionState();
+            isInGasTrap = false;
+            DataManager.SetData(_playerData);
+            Player.Instance.playerMining.canMine = true;
             Player.Instance.playerSprite.transform.rotation = Quaternion.Euler(0, 0, 0);
             Player.Instance.playerItem.UseDefaultLantern(false);
             _colorAdjustments.saturation.value = 0;
@@ -193,7 +192,6 @@ namespace Player
             ).From(-10f).SetEase(Ease.InSine)
             .OnComplete(() =>
             {
-                DataManager.SetData(_playerData);
                 Player.Instance.playerMovement.canMove = true;
             });
             SceneManager.sceneLoaded -= DeadSceneLoaded;

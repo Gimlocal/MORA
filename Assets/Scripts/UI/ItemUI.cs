@@ -47,17 +47,20 @@ namespace UI
 
         protected override void Act()
         {
-            if (Input.GetKeyDown(KeyCode.Space))
+            if (!Input.GetKeyDown(KeyCode.Space) || SelectedIndex < 0 || SelectedIndex >= _itemKeys.Count)
             {
-                var info = itemDatabase.GetItemById(_itemKeys[SelectedIndex]);
-                itemDatabase.UseItem(info.itemId);
-                if (info.oneTime)
-                {
-                    _ownedItems[info.itemId]--;
-                }
+                return;
+            }
+
+            ItemId id = _itemKeys[SelectedIndex];
+            ItemInfo item = itemDatabase.GetItemById(id);
+            Player.PlayerItem playerItems = Player.Player.Instance.playerItem;
+            if (item != null && playerItems.HasItem(id) && (!item.oneTime || playerItems.TryConsumeItem(id)))
+            {
+                itemDatabase.UseItem(id);
             }
         }
-        
+
         protected override void ManageMoveSelection()
         {
             base.ManageMoveSelection();
@@ -101,14 +104,17 @@ namespace UI
             int index = 0;
             foreach (var id in _ownedItems.Keys)
             {
-                if (_ownedItems[id] == 0) continue;
-                
-                _itemKeys.Add(id); // 키 저장
-                GameObject buttonObj = Instantiate(itemButtonPrefab, itemListParent);
-                var itemData = itemDatabase.GetItemById(id);
-                buttonObj.GetComponentInChildren<TextMeshProUGUI>().text = $"{itemDatabase.GetItemById(id).itemName}";
+                ItemInfo itemData = itemDatabase.GetItemById(id);
+                if (_ownedItems[id] <= 0 || itemData == null)
+                {
+                    continue;
+                }
 
-                int capturedIndex = index; // 캡처한 인덱스
+                _itemKeys.Add(id);
+                GameObject buttonObj = Instantiate(itemButtonPrefab, itemListParent);
+                buttonObj.GetComponentInChildren<TextMeshProUGUI>().text = itemData.itemName;
+
+                int capturedIndex = index;
                 buttonObj.GetComponent<Button>().onClick.AddListener(() =>
                 {
                     SelectedIndex = capturedIndex;

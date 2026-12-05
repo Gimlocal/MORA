@@ -29,8 +29,27 @@ namespace Player
         private void Start()
         {
             SceneManager.sceneLoaded += OnSceneLoaded;
-            AddItem(ItemId.PlanetInfo);
-            AddItem(ItemId.Lantern);
+            EnsureStarterItems();
+        }
+
+        public void EnsureStarterItems()
+        {
+            if (!HasItem(ItemId.PlanetInfo))
+            {
+                AddItem(ItemId.PlanetInfo);
+            }
+
+            if (!HasItem(ItemId.Lantern))
+            {
+                AddItem(ItemId.Lantern);
+            }
+        }
+
+        public void NotifyInventoryChanged()
+        {
+            OnMushChanged?.Invoke();
+            OnItemChanged?.Invoke();
+            OnGoldChanged?.Invoke();
         }
 
         public void AddMush(MushId id)
@@ -85,12 +104,12 @@ namespace Player
 
         public bool HasItem(ItemId id)
         {
-            return OwnedItems.ContainsKey(id);
+            return HasItem(id, 1);
         }
 
         public bool HasItem(ItemId id, int amount)
         {
-            return OwnedItems.ContainsKey(id) && OwnedItems[id] >= amount;
+            return OwnedItems.TryGetValue(id, out int owned) && owned >= amount;
         }
 
         public void UseMush(MushId id, int amount = 1)
@@ -102,13 +121,24 @@ namespace Player
             OnMushChanged?.Invoke();
         }
 
-        public void UseItem(ItemId id, int amount = 1)
+        public bool TryConsumeItem(ItemId id)
         {
-            if (OwnedItems.ContainsKey(id) && OwnedItems[id] >= amount)
+            if (!HasItem(id))
             {
-                OwnedItems[id] -= amount;
+                return false;
             }
+
+            if (OwnedItems[id] == 1)
+            {
+                OwnedItems.Remove(id);
+            }
+            else
+            {
+                OwnedItems[id]--;
+            }
+
             OnItemChanged?.Invoke();
+            return true;
         }
 
         public void AddGold(int amount)
@@ -125,14 +155,7 @@ namespace Player
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (SceneDatabase.GetSceneType(scene.name) == SceneType.Underground)
-            {
-                // if (OwnedItems.Any(t => t.Key == MushId.Lantern))
-                // {
-                //     lantern.SetActive(true);
-                // }
-            }
-            else if (SceneDatabase.GetSceneType(scene.name) == SceneType.Normal)
+            if (SceneDatabase.GetSceneType(scene.name) != SceneType.Underground)
             {
                 lantern.SetActive(false);
             }

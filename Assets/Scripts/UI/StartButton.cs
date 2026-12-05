@@ -7,7 +7,7 @@ namespace UI
     {
         public void OnButtonClick()
         {
-            SceneManager.LoadScene(1);
+            SceneManager.LoadScene(System.DataManager.BaseScene);
         }
     }
 }

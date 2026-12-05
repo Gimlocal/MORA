@@ -1,99 +1,161 @@
+using System.Collections.Generic;
 using Database;
-using Player;
 using Tool;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace System
 {
-    public class DataManager
+    public static class DataManager
     {
+        private const string SaveKey = "PlayerData";
+        public const string BaseScene = "MORA-0";
+
         public static void SaveData()
         {
-            PlayerData playerData = new PlayerData();
-            
-            PlayerItem playerItem = Player.Player.Instance.playerItem;
-            PlayerMining playerMining = Player.Player.Instance.playerMining;
-            PlayerStat playerStat = Player.Player.Instance.playerStat;
-            PlayerMovement playerMovement = Player.Player.Instance.playerMovement;
-            
-            foreach (var item in playerItem.OwnedMushes)
+            Player.Player player = Player.Player.Instance;
+            Player.PlayerItem items = player.playerItem;
+            Player.PlayerStat stat = player.playerStat;
+            PlayerData data = new PlayerData
             {
-                ItemData itemData = new ItemData
+                tools = new List<string>(),
+                selectedTool = player.playerMining.toolName,
+                gold = items.gold,
+                suitLevel = items.suitLevel,
+                hasLantern = items.hasLantern,
+                canGoHome = items.canGoHome,
+                moveSpeed = stat.moveSpeed,
+                axeSpeed = stat.axeSpeed,
+                maxCorruption = stat.maxCorruption,
+                power = stat.power,
+                facing = player.playerMovement.Facing,
+                lastMovementX = player.playerMovement.Facing.x < 0 ? -1f : 1f
+            };
+
+            if (SceneManager.GetActiveScene().name == BaseScene)
+            {
+                data.playerPosition = player.transform.position;
+            }
+
+            foreach (var item in items.OwnedMushes)
+            {
+                data.ownedItems.Add(new ItemData { itemId = item.Key.ToString(), amount = item.Value });
+            }
+
+            foreach (var item in items.OwnedItems)
+            {
+                data.inventory.Add(new ItemData { itemId = item.Key.ToString(), amount = item.Value });
+            }
+
+            foreach (Tools tool in player.playerMining.tools)
+            {
+                if (tool != null)
                 {
-                    itemId = item.Key.ToString(),
-                    amount = item.Value
-                };
-
-                playerData.ownedItems.Add(itemData); 
+                    data.tools.Add(tool.toolName.ToString());
+                }
             }
-            foreach (var tool in playerMining.tools)
-            {
-                playerData.tools.Add(tool.toolName.ToString());
-            }
-            playerData.gold = playerItem.gold;
-            playerData.suitLevel = playerItem.suitLevel;
-            playerData.hasLantern = playerItem.hasLantern;
-            playerData.canGoHome = playerItem.canGoHome;
 
-            playerData.moveSpeed = playerStat.moveSpeed;
-            playerData.axeSpeed = playerStat.axeSpeed;
-            playerData.maxCorruption = playerStat.maxCorruption;
-            playerData.power = playerStat.power;
-
-            playerData.sceneName = SceneManager.GetActiveScene().name;
-            playerData.playerPosition = playerMovement.transform.position;
-            playerData.lastMovementX = playerMovement.lastMovementX;
-            
-            string json = JsonUtility.ToJson(playerData);
-            PlayerPrefs.SetString("PlayerData", json);
+            PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(data));
             PlayerPrefs.Save();
         }
 
         public static PlayerData LoadData()
         {
-            if (!PlayerPrefs.HasKey("PlayerData"))
+            PlayerData defaults = new PlayerData();
+            PlayerData data;
+            try
             {
-                return new PlayerData();
+                data = JsonUtility.FromJson<PlayerData>(PlayerPrefs.GetString(SaveKey));
             }
-            string json = PlayerPrefs.GetString("PlayerData");
-            PlayerData data = JsonUtility.FromJson<PlayerData>(json);
+            catch (ArgumentException)
+            {
+                return defaults;
+            }
+
+            if (data == null)
+            {
+                return defaults;
+            }
+
+            if (data.sceneName != BaseScene)
+            {
+                data.sceneName = BaseScene;
+                data.playerPosition = defaults.playerPosition;
+            }
+
             return data;
         }
 
         public static void SetData(PlayerData data)
         {
-            PlayerItem playerItem = Player.Player.Instance.playerItem;
-            PlayerMining playerMining = Player.Player.Instance.playerMining;
-            PlayerStat playerStat = Player.Player.Instance.playerStat;
-            PlayerMovement playerMovement = Player.Player.Instance.playerMovement;
-            
-            playerItem.OwnedMushes.Clear();
-            foreach (var item in data.ownedItems)
+            Player.Player player = Player.Player.Instance;
+            Player.PlayerItem items = player.playerItem;
+            Player.PlayerMining mining = player.playerMining;
+            Player.PlayerStat stat = player.playerStat;
+
+            RestoreInventory(data.ownedItems, items.OwnedMushes);
+            RestoreInventory(data.inventory, items.OwnedItems);
+            items.EnsureStarterItems();
+
+            mining.StopMining();
+            mining.tools.Clear();
+            foreach (string toolName in data.tools ?? new List<string>())
             {
-                playerItem.OwnedMushes[(MushId)Enum.Parse(typeof(MushId), item.itemId)] = item.amount;
-            }
-            playerMining.tools.Clear();
-            foreach (var tool in data.tools)
-            {
-                var t = Player.Player.Instance.transform.Find(tool).GetComponent<Tools>();
-                if (!playerMining.tools.Contains(t))
+                Transform toolObject = player.transform.Find(toolName);
+                if (toolObject != null && toolObject.TryGetComponent(out Tools tool) && !mining.tools.Contains(tool))
                 {
-                    playerMining.tools.Add(t);
+                    mining.tools.Add(tool);
                 }
             }
-            playerItem.gold = data.gold;
-            playerItem.suitLevel = data.suitLevel;
-            playerItem.hasLantern = data.hasLantern;
-            playerItem.canGoHome = data.canGoHome;
-            
-            playerStat.moveSpeed = data.moveSpeed;
-            playerStat.axeSpeed = data.axeSpeed;
-            playerStat.maxCorruption = data.maxCorruption;
-            playerStat.power = data.power;
-            
-            Player.Player.Instance.transform.position = data.playerPosition;
-            playerMovement.lastMovementX = data.lastMovementX;
+
+            if (!mining.tools.Exists(tool => tool.toolName == ToolName.Pickaxe))
+            {
+                mining.tools.Insert(0, player.transform.Find(nameof(ToolName.Pickaxe)).GetComponent<Tools>());
+            }
+
+            mining.toolName = mining.tools.Exists(tool => tool.toolName == data.selectedTool)
+                ? data.selectedTool
+                : ToolName.Pickaxe;
+
+            items.gold = data.gold;
+            items.suitLevel = data.suitLevel;
+            items.hasLantern = data.hasLantern;
+            items.canGoHome = data.canGoHome;
+            stat.moveSpeed = data.moveSpeed;
+            stat.axeSpeed = data.axeSpeed;
+            stat.maxCorruption = data.maxCorruption;
+            stat.power = data.power;
+            stat.Cleanse();
+
+            Vector2Int facing = data.facing;
+            if (Mathf.Abs(facing.x) + Mathf.Abs(facing.y) != 1)
+            {
+                facing = data.lastMovementX < 0 ? Vector2Int.left : Vector2Int.right;
+            }
+
+            player.transform.position = data.playerPosition;
+            player.playerMovement.SetFacing(facing);
+            items.NotifyInventoryChanged();
+            mining.NotifyToolsChanged();
+        }
+
+        private static void RestoreInventory<T>(List<ItemData> savedItems, Dictionary<T, int> inventory)
+            where T : struct, Enum
+        {
+            inventory.Clear();
+            if (savedItems == null)
+            {
+                return;
+            }
+
+            foreach (ItemData item in savedItems)
+            {
+                if (item != null && item.amount > 0 && Enum.TryParse(item.itemId, out T id)
+                    && Enum.IsDefined(typeof(T), id))
+                {
+                    inventory[id] = item.amount;
+                }
+            }
         }
     }
 }

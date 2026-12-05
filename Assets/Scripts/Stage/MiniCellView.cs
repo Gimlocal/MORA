@@ -21,7 +21,9 @@ namespace Stage
                 case RoomType.Normal: c = new Color(0.65f,0.65f,0.65f); break;
                 case RoomType.Special: c = new Color(0.3f,0.6f,1f); break;
                 case RoomType.Trap: c = new Color(1f,0.55f,0.2f); break;
-                case RoomType.Boss: c = new Color(1f,0.2f,0.2f); break;
+                case RoomType.Exit:
+                    c = new Color(0.35f, 0.85f, 0.55f);
+                    break;
             }
             roomType.color = c;
         }

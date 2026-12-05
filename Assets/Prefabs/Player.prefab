@@ -123,7 +123,7 @@ GameObject:
   - component: {fileID: 6423450075256433936}
   - component: {fileID: 1571620702980064631}
   - component: {fileID: 508325148312166649}
-  - component: {fileID: 3715601310800711338}
+  - component: {fileID: 3755324002991477365}
   - component: {fileID: 5697777076350935157}
   - component: {fileID: 7376922322043055063}
   - component: {fileID: 6304260863168566705}
@@ -170,7 +170,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   playerMovement: {fileID: 1571620702980064631}
   playerMining: {fileID: 508325148312166649}
-  playerSorting: {fileID: 3715601310800711338}
   playerItem: {fileID: 5697777076350935157}
   playerStat: {fileID: 7376922322043055063}
   playerSprite: {fileID: 6561205861042329811}
@@ -187,7 +186,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   canMove: 1
-  lastMovementX: 1
 --- !u!114 &508325148312166649
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -204,18 +202,18 @@ MonoBehaviour:
   - {fileID: 2918781375832382410}
   toolName: 0
   canMine: 1
---- !u!114 &3715601310800711338
-MonoBehaviour:
+--- !u!210 &3755324002991477365
+SortingGroup:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1453306945592593676}
   m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4da520c12cd984f4fb78fbdbb958e010, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 10
+  m_SortAtRoot: 0
 --- !u!114 &5697777076350935157
 MonoBehaviour:
   m_ObjectHideFlags: 0

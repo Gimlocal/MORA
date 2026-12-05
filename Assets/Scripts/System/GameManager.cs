@@ -69,6 +69,10 @@ namespace System
                 Destroy(gameObject);
                 Instance = null;
             }
+            else
+            {
+                UIManager.CloseAll();
+            }
         }
 
         private void OnDestroy()

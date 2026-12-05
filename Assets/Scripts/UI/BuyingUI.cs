@@ -56,78 +56,31 @@ namespace UI
 
         protected override void Act()
         {
-            if (Input.GetKeyDown(KeyCode.Space))
+            if (!Input.GetKeyDown(KeyCode.Space) || SelectedIndex < 0 || SelectedIndex >= _productIDs.Count)
             {
-                var productInfo = productDatabase.GetProductById(_productIDs[SelectedIndex]);
-                Dictionary<MushId, int> ownedMushes = _playerItem.OwnedMushes;
-                
-                if (productInfo.productID == ProductID.Spacesuit)
-                {
-                    if (CheckIngredients(productInfo, ownedMushes, productInfo.price * (_playerItem.suitLevel + 1)) 
-                        && _playerItem.suitLevel < 2)
-                    {
-                        _playerItem.UseGold(productInfo.price * (_playerItem.suitLevel + 1));
-                        foreach (var ingredient in productInfo.ingredients)
-                        {
-                            _playerItem.UseMush(ingredient.mushId, ingredient.amount);
-                        }
-                        productDatabase.GetEffect(productInfo.productID);
-                        SoundManager.Instance.Play(AudioCategory.UI, "Success");
-                    }
-                    else
-                    {
-                        SoundManager.Instance.Play(AudioCategory.UI, "Fail");   
-                    }
-                }
-                else
-                {
-                    if (CheckIngredients(productInfo, ownedMushes))
-                    {
-                        _playerItem.UseGold(productInfo.price);
-                        foreach (var ingredient in productInfo.ingredients)
-                        {
-                            _playerItem.UseMush(ingredient.mushId, ingredient.amount);
-                        }
-                        productDatabase.GetEffect(productInfo.productID);
-                        SoundManager.Instance.Play(AudioCategory.UI, "Success");
-                    }
-                    else
-                    {
-                        SoundManager.Instance.Play(AudioCategory.UI, "Fail");
-                    }
-                }
-                
-                DisplayItemList();
-                UpdateItemInfoUI();
-            }
-        }
-
-        private bool CheckIngredients(ProductData data, Dictionary<MushId, int> ownedMushes, int price = 0)
-        {
-            bool flag = true;
-            
-            // 재료 확인
-            foreach (var ingredient in data.ingredients)
-            {
-                if (!ownedMushes.ContainsKey(ingredient.mushId) ||
-                    !_playerItem.HasMush(ingredient.mushId, ingredient.amount))
-                {
-                    flag = false;
-                }
-            }
-            // 가격 확인
-            if (price == 0)
-            {
-                price = data.price;
-            }
-            if (price > _playerItem.gold)
-            {
-                flag = false;
+                return;
             }
 
-            return flag;
+            ProductData product = productDatabase.GetProductById(_productIDs[SelectedIndex]);
+            bool hasMaterials = product.ingredients.All(ingredient => _playerItem.HasMush(ingredient.mushId, ingredient.amount));
+            if (!hasMaterials || _playerItem.gold < product.price)
+            {
+                SoundManager.Instance.Play(AudioCategory.UI, "Fail");
+                return;
+            }
+
+            _playerItem.UseGold(product.price);
+            foreach (MushIngredient ingredient in product.ingredients)
+            {
+                _playerItem.UseMush(ingredient.mushId, ingredient.amount);
+            }
+
+            productDatabase.GetEffect(product.productID);
+            SoundManager.Instance.Play(AudioCategory.UI, "Success");
+            DisplayItemList();
+            UpdateItemInfoUI();
         }
-        
+
         protected override void MoveSelection(int dir)
         {
             SelectedIndex += dir;
@@ -149,13 +102,16 @@ namespace UI
             {
                 if (info.type == ProductType.Equipment &&
                     Player.Player.Instance.playerMining.tools.Any(t => t.name == info.productID.ToString()))
+                {
                     continue;
-                if (info.type == ProductType.Item && 
-                    Player.Player.Instance.playerItem.OwnedItems.
-                        Any(t => t.Key.ToString() == info.productID.ToString()))
+                }
+
+                if (info.type == ProductType.Item &&
+                    _playerItem.OwnedItems.Any(item => item.Value > 0 && item.Key.ToString() == info.productID.ToString()))
+                {
                     continue;
-                
-                
+                }
+
                 _productIDs.Add(info.productID);
                 GameObject buttonObj = Instantiate(itemButtonPrefab, itemListParent);
                 buttonObj.GetComponentInChildren<TextMeshProUGUI>().text = info.name;
@@ -178,8 +134,6 @@ namespace UI
         
         private void UpdateItemInfoUI()
         {
-            if (_productData.Length == 0) return;
-
             if (_productIDs.Count == 0)
             {
                 itemImage.gameObject.SetActive(false);
@@ -194,54 +148,13 @@ namespace UI
             itemImage.sprite = itemData.sprite;
             itemNameText.text = "";
             itemDescriptionText.text = itemData.description;
-            if (itemData.productID == ProductID.Spacesuit)
+            foreach (MushIngredient ingredient in itemData.ingredients)
             {
-                for (int i = 0; i < itemData.ingredients.Count; i++)
-                {
-                    itemNameText.text += 
-                        $"{mushDatabase.GetItemById(itemData.ingredients[i].mushId).mushName}x{itemData.ingredients[i].amount}";
-                    if (i % 3 == 2)
-                    {
-                        itemNameText.text += "\n";
-                    }
-                    else
-                    {
-                        if (i < itemData.ingredients.Count - 1)
-                        {
-                            itemNameText.text += "   ";
-                        }
-                        else
-                        {
-                            itemNameText.text += "\n";
-                        }
-                    }
-                }
-                itemNameText.text += $"{(itemData.price *  (_playerItem.suitLevel + 1)).ToString()}원";
+                string ingredientName = mushDatabase.GetItemById(ingredient.mushId).mushName;
+                itemNameText.text += $"{ingredientName} x{ingredient.amount}\n";
             }
-            else
-            {
-                for (int i = 0; i < itemData.ingredients.Count; i++)
-                {
-                    itemNameText.text += 
-                        $"{mushDatabase.GetItemById(itemData.ingredients[i].mushId).mushName}x{itemData.ingredients[i].amount}";
-                    if (i % 3 == 2)
-                    {
-                        itemNameText.text += "\n";
-                    }
-                    else
-                    {
-                        if (i < itemData.ingredients.Count - 1)
-                        {
-                            itemNameText.text += "   ";
-                        }
-                        else
-                        {
-                            itemNameText.text += "\n";
-                        }
-                    }
-                }
-                itemNameText.text += $"{(itemData.price).ToString()}원";
-            }
+
+            itemNameText.text += $"{itemData.price}원";
         }
     }
 }
