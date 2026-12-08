@@ -11,7 +11,7 @@ namespace UI
 
         public void CloseUI()
         {
-            canvasOrPanel.gameObject.SetActive(false);
+            (canvasOrPanel != null ? canvasOrPanel : gameObject).SetActive(false);
         }
     }
 }

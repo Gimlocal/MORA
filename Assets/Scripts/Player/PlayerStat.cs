@@ -2,6 +2,8 @@ using System;
 using System.Collections;
 using Database;
 using Settings.Shader;
+using Sound;
+using UI;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -12,6 +14,8 @@ namespace Player
 {
     public class PlayerStat : MonoBehaviour
     {
+        private const float RewindDuration = 0.14f;
+
         [Header("Player Stat")]
         public float moveSpeed;
         public float moveAcceleration;
@@ -46,6 +50,9 @@ namespace Player
         private ColorAdjustments _colorAdjustments;
         
         private PlayerData _playerData;
+        private bool _hasDeparture;
+
+        public bool IsRewinding { get; private set; }
 
         [HideInInspector] public bool isInGasTrap;
 
@@ -65,14 +72,17 @@ namespace Player
 
         public void Cleanse()
         {
-            corruption = 0;
-            OnCorruptionChanged?.Invoke();
-            CheckCorruptionState();
+            SetCorruption(0f);
         }
 
         public void Corrupt(float value)
         {
-            corruption = Mathf.Clamp(corruption + value, 0, maxCorruption);
+            SetCorruption(corruption + value);
+        }
+
+        public void SetCorruption(float value)
+        {
+            corruption = Mathf.Clamp(value, 0f, maxCorruption);
             OnCorruptionChanged?.Invoke();
             CheckCorruptionState();
         }
@@ -102,14 +112,17 @@ namespace Player
                 RemovePenalty();
             }
             
-            if (ratio >= secondPenaltyRatio && _deathCoroutine == null)
+            bool canDie = ratio >= secondPenaltyRatio
+                && SceneManager.GetActiveScene().name != DataManager.BaseScene
+                && !IsRewinding;
+            if (canDie && _deathCoroutine == null)
             {
                 _deathCoroutine = StartCoroutine(DeathCountdown(deathCount));
             }
-            else if (ratio < secondPenaltyRatio && _deathCoroutine != null)
+            else if (!canDie && _deathCoroutine != null)
             {
                 StopCoroutine(_deathCoroutine);
-                _vignette.intensity.value = 0;
+                _vignette.intensity.value = _isPenaltyApplied ? firstVignetteIntensity : 0f;
                 _chromaticAberration.intensity.value = 0;
                 _postDistortion.intensity.value = 0;
                 _deathCoroutine = null;
@@ -132,12 +145,12 @@ namespace Player
         {
             yield return ApplyStrongPenalty(duration);
 
-            if (corruption / maxCorruption >= secondPenaltyRatio)
+            _deathCoroutine = null;
+            if (corruption / maxCorruption >= secondPenaltyRatio
+                && SceneManager.GetActiveScene().name != DataManager.BaseScene)
             {
                 Die();
             }
-
-            _deathCoroutine = null;
         }
 
         private IEnumerator ApplyStrongPenalty(float duration)
@@ -156,6 +169,14 @@ namespace Player
 
         private void Die()
         {
+            IsRewinding = true;
+            _hasDeparture = DataManager.TryGetExpeditionStart(out _playerData);
+            if (!_hasDeparture)
+            {
+                _playerData = DataManager.LoadData();
+            }
+
+            GameManager.UIManager.CloseAll();
             _vignette.intensity.value = 0;
             _chromaticAberration.intensity.value = 0;
             _postDistortion.intensity.value = 0;
@@ -164,37 +185,41 @@ namespace Player
             movement.canMove = false;
             movement.StopPlayer();
             Player.Instance.playerMining.StopMining();
+            Player.Instance.playerMining.canMine = false;
             int dir = movement.Facing.x >= 0 ? -1 : 1;
             float angle = 90 * dir;
-            Player.Instance.playerSprite.transform.DORotate(new Vector3(0, 0, angle), 0.3f).SetEase(Ease.InSine)
+            Transform spriteTransform = Player.Instance.playerSprite.transform;
+            spriteTransform.DORotate(new Vector3(0f, 0f, angle), 0.3f)
+                .SetEase(Ease.InSine)
+                .SetLink(gameObject)
                 .OnComplete(() =>
                 {
-                    _playerData = DataManager.LoadData();
                     SceneManager.sceneLoaded += DeadSceneLoaded;
-                    _colorAdjustments.postExposure.value = -10;
                     SceneManager.LoadScene(_playerData.sceneName);
                 });
         }
 
         private void DeadSceneLoaded(Scene scene, LoadSceneMode mode)
         {
+            SceneManager.sceneLoaded -= DeadSceneLoaded;
             isInGasTrap = false;
-            DataManager.SetData(_playerData);
-            Player.Instance.playerMining.canMine = true;
-            Player.Instance.playerSprite.transform.rotation = Quaternion.Euler(0, 0, 0);
+            DataManager.SetData(_playerData, _hasDeparture);
+            DataManager.EndExpedition();
+
             Player.Instance.playerItem.UseDefaultLantern(false);
             _colorAdjustments.saturation.value = 0;
-            DOTween.To(
-                () => _colorAdjustments.postExposure.value,
-                x => _colorAdjustments.postExposure.value = x,
-                0f,
-                3f
-            ).From(-10f).SetEase(Ease.InSine)
-            .OnComplete(() =>
-            {
-                Player.Instance.playerMovement.canMove = true;
-            });
-            SceneManager.sceneLoaded -= DeadSceneLoaded;
+            RewindStatic.Play(RewindDuration);
+            SoundManager.Instance.Play(AudioCategory.Effect, "RewindStatic");
+            Player.Instance.playerSprite.transform.DORotate(Vector3.zero, RewindDuration)
+                .SetEase(Ease.OutCubic)
+                .SetUpdate(true)
+                .SetLink(gameObject)
+                .OnComplete(() =>
+                {
+                    IsRewinding = false;
+                    Player.Instance.playerMining.canMine = true;
+                    Player.Instance.playerMovement.canMove = true;
+                });
         }
     }
 }

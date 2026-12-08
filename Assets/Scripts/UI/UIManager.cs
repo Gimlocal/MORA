@@ -44,7 +44,10 @@ namespace UI
             {
                 uIList[^1].top = false;
                 uIList.Remove(ui);
-                if (uIList.Count > 0) uIList[^1].top = true;
+                if (uIList.Count > 0)
+                {
+                    uIList[^1].top = true;
+                }
             }
         }
 
@@ -66,7 +69,8 @@ namespace UI
 
         private void ManageUI()
         {
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (Player.Player.Instance != null && !Player.Player.Instance.playerStat.IsRewinding
+                && Input.GetKeyDown(KeyCode.Escape))
             {
                 if (uIList.Count > 0 && !isOptionOpened)
                 {

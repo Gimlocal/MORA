@@ -23,8 +23,16 @@ namespace Object
         private void Update()
         {
             if (_isPlayerInRange && Input.GetKeyDown(KeyCode.Z) && GameManager.UIManager.uIList.Count == 0
+                                 && !GameManager.UIManager.isOptionOpened
+                                 && !Player.Player.Instance.playerStat.IsRewinding
                                  && Player.Player.Instance.playerItem.suitLevel >= portalRestriction)
             {
+                if (SceneManager.GetActiveScene().name == DataManager.BaseScene
+                    && _portalData.targetScene != DataManager.BaseScene)
+                {
+                    DataManager.BeginExpedition();
+                }
+
                 SceneManager.sceneLoaded += OnSceneLoaded;
                 SceneManager.LoadScene(_portalData.targetScene);
             }
@@ -55,7 +63,13 @@ namespace Object
             Player.Player.Instance.playerMining.SetInteractionInRange(this, false);
             Player.Player.Instance.playerMovement.StopPlayer();
             Player.Player.Instance.transform.position = _portalData.targetPos;
-            
+            Player.Player.Instance.playerStat.CheckCorruptionState();
+
+            if (scene.name == DataManager.BaseScene)
+            {
+                DataManager.CompleteExpedition();
+            }
+
             SceneManager.sceneLoaded -= OnSceneLoaded;
         }
     }

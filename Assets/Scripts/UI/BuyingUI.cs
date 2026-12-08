@@ -51,7 +51,7 @@ namespace UI
         
         private void UpdateMetalAmount()
         {
-            goldFragmentAmount.text = $"×{_playerItem.goldFragments}";
+            goldFragmentAmount.text = $"×{_playerItem.WorkshopGoldFragments}";
         }
 
         protected override void Act()
@@ -62,17 +62,17 @@ namespace UI
             }
 
             ProductData product = productDatabase.GetProductById(_productIDs[SelectedIndex]);
-            bool hasMaterials = product.ingredients.All(ingredient => _playerItem.HasMush(ingredient.mushId, ingredient.amount));
-            if (!hasMaterials || _playerItem.goldFragments < product.goldFragmentCost)
+            bool hasMaterials = product.ingredients.All(ingredient => _playerItem.HasWorkshopMush(ingredient.mushId, ingredient.amount));
+            if (!hasMaterials || _playerItem.WorkshopGoldFragments < product.goldFragmentCost)
             {
                 SoundManager.Instance.Play(AudioCategory.UI, "Fail");
                 return;
             }
 
-            _playerItem.UseGoldFragments(product.goldFragmentCost);
+            _playerItem.UseWorkshopGold(product.goldFragmentCost);
             foreach (MushIngredient ingredient in product.ingredients)
             {
-                _playerItem.UseMush(ingredient.mushId, ingredient.amount);
+                _playerItem.UseWorkshopMush(ingredient.mushId, ingredient.amount);
             }
 
             productDatabase.GetEffect(product.productID);
@@ -92,7 +92,9 @@ namespace UI
         private void DisplayItemList()
         {
             foreach (Transform child in itemListParent)
+            {
                 Destroy(child.gameObject);
+            }
             
             ItemButtons.Clear();
             _productIDs.Clear();
@@ -107,7 +109,9 @@ namespace UI
                 }
 
                 if (info.type == ProductType.Item && info.productID != ProductID.DisposableCleanser &&
-                    _playerItem.OwnedItems.Any(item => item.Value > 0 && item.Key.ToString() == info.productID.ToString()))
+                    (_playerItem.OwnedItems.Any(item => item.Value > 0 && item.Key.ToString() == info.productID.ToString())
+                        || (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == DataManager.BaseScene
+                            && _playerItem.StoredItems.Any(item => item.Value > 0 && item.Key.ToString() == info.productID.ToString()))))
                 {
                     continue;
                 }

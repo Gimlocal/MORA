@@ -64,6 +64,11 @@ namespace System
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
+            if (Database.SceneDatabase.GetSceneType(scene.name) == Database.SceneType.Out)
+            {
+                DataManager.EndExpedition();
+            }
+
             if (scene.buildIndex == 0)
             {
                 Destroy(gameObject);

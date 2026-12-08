@@ -46,11 +46,19 @@ namespace UI
             UpdateItemInfoUI();
         }
 
+        public void SelectEquippedTool()
+        {
+            var currentTool = Player.Player.Instance.playerMining.toolName;
+            SelectedIndex = Mathf.Max(0, _ownedTools.FindIndex(tool => tool.toolName == currentTool));
+            UpdateItemInfoUI();
+        }
+
         protected override void Act()
         {
-            if (Input.GetKeyDown(KeyCode.Space))
+            if (Input.GetKeyDown(KeyCode.Space) && SelectedIndex >= 0 && SelectedIndex < _ownedTools.Count)
             {
                 Player.Player.Instance.playerMining.toolName = _ownedTools[SelectedIndex].toolName;
+                UpdateItemInfoUI();
                 SoundManager.Instance.Play(AudioCategory.UI, "Success");
             }
         }
@@ -90,7 +98,9 @@ namespace UI
         private void DisplayItemList()
         {
             foreach (Transform child in itemListParent)
+            {
                 Destroy(child.gameObject);
+            }
             
             ItemButtons.Clear();
 
@@ -142,7 +152,10 @@ namespace UI
             itemImage.gameObject.SetActive(true);
             itemImage.sprite = tool.GetComponent<SpriteRenderer>().sprite;
             itemNameText.text = tool.toolKName;
-            itemDescriptionText.text = tool.toolDescription;
+            var currentTool = Player.Player.Instance.playerMining.toolName;
+            itemDescriptionText.text = tool.toolName == currentTool
+                ? $"장착 중\n{tool.toolDescription}"
+                : tool.toolDescription;
         }
     }
 }

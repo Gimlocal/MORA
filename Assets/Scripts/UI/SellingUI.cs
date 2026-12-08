@@ -54,18 +54,20 @@ namespace UI
 
         private void UpdateMetalAmount()
         {
-            goldFragmentAmount.text = $"×{Player.Player.Instance.playerItem.goldFragments}";
+            goldFragmentAmount.text = $"×{Player.Player.Instance.playerItem.WorkshopGoldFragments}";
         }
 
         private void LoadItemsFromPlayer()
         {
-            _ownedItems = Player.Player.Instance.playerItem.OwnedMushes;
+            _ownedItems = Player.Player.Instance.playerItem.GetWorkshopMushes();
         }
 
         private void DisplayItemList()
         {
             foreach (Transform child in itemListParent)
+            {
                 Destroy(child.gameObject);
+            }
             
             ItemButtons.Clear();
             _itemKeys.Clear();

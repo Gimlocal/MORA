@@ -36,22 +36,16 @@ namespace UI
         {
             if (Input.GetKeyDown(KeyCode.Space) && SelectedIndex >= 0 && SelectedIndex < _mushFoodInfo.Length)
             {
-                Dictionary<MushId, int> ownedItems = Player.Player.Instance.playerItem.OwnedMushes;
+                var playerItem = Player.Player.Instance.playerItem;
                 var foodInfo = _mushFoodInfo[SelectedIndex];
-                bool canCook = true;
-                foreach (var info in foodInfo.ingredients)
-                {
-                    if (ownedItems.ContainsKey(info.mushId) && ownedItems[info.mushId] >= info.amount)
-                        continue;
-                    canCook = false;
-                    break;
-                }
+                bool canCook = foodInfo.ingredients.All(ingredient =>
+                    playerItem.HasWorkshopMush(ingredient.mushId, ingredient.amount));
 
                 if (canCook)
                 {
                     foreach (var info in foodInfo.ingredients)
                     {
-                        Player.Player.Instance.playerItem.UseMush(info.mushId, info.amount);
+                        playerItem.UseWorkshopMush(info.mushId, info.amount);
                     }
                     mushFoodDatabase.EatMushFood(foodInfo.mushFoodId);
                     SoundManager.Instance.Play(AudioCategory.UI, "Success");
@@ -74,7 +68,9 @@ namespace UI
         private void DisplayItemList()
         {
             foreach (Transform child in itemListParent)
+            {
                 Destroy(child.gameObject);
+            }
 
             int index = 0;
             foreach (var info in _mushFoodInfo)
@@ -101,7 +97,10 @@ namespace UI
         
         private void UpdateItemInfoUI()
         {
-            if (_mushFoodInfo.Length == 0) return;
+            if (_mushFoodInfo.Length == 0)
+            {
+                return;
+            }
 
             var itemData =  _mushFoodInfo[SelectedIndex];
 

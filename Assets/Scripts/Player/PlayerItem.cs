@@ -18,6 +18,12 @@ namespace Player
         [SerializeField] private GameObject defaultLantern;
         public Dictionary<MushId, int> OwnedMushes = new();
         public Dictionary<ItemId, int> OwnedItems = new();
+        public Dictionary<MushId, int> StoredMushes { get; } = new();
+        public Dictionary<ItemId, int> StoredItems { get; } = new();
+        public int StoredGoldFragments { get; set; }
+        public int WorkshopGoldFragments => goldFragments + (AtBase ? StoredGoldFragments : 0);
+        public bool IsLanternOn => lantern.activeSelf;
+        private static bool AtBase => SceneManager.GetActiveScene().name == DataManager.BaseScene;
         [UnityEngine.Serialization.FormerlySerializedAs("gold"), UnityEngine.Serialization.FormerlySerializedAs("metalFragments")]
         public int goldFragments;
         public int suitLevel = 0;
@@ -35,12 +41,12 @@ namespace Player
 
         public void EnsureStarterItems()
         {
-            if (!HasItem(ItemId.PlanetInfo))
+            if (!HasItem(ItemId.PlanetInfo) && !StoredItems.ContainsKey(ItemId.PlanetInfo))
             {
                 AddItem(ItemId.PlanetInfo);
             }
 
-            if (!HasItem(ItemId.Lantern))
+            if (!HasItem(ItemId.Lantern) && !StoredItems.ContainsKey(ItemId.Lantern))
             {
                 AddItem(ItemId.Lantern);
             }
@@ -93,14 +99,110 @@ namespace Player
             return itemInfos;
         }
 
-        public bool HasMush(MushId id)
+        public Dictionary<MushId, int> GetWorkshopMushes()
         {
-            return OwnedMushes.ContainsKey(id);
+            Dictionary<MushId, int> stock = new(OwnedMushes);
+            if (AtBase)
+            {
+                foreach (var entry in StoredMushes)
+                {
+                    stock[entry.Key] = stock.GetValueOrDefault(entry.Key) + entry.Value;
+                }
+            }
+
+            return stock;
         }
 
-        public bool HasMush(MushId id, int amount)
+        public bool HasWorkshopMush(MushId id, int amount)
         {
-            return OwnedMushes.ContainsKey(id) && OwnedMushes[id] >= amount;
+            int stored = AtBase ? StoredMushes.GetValueOrDefault(id) : 0;
+            return OwnedMushes.GetValueOrDefault(id) + stored >= amount;
+        }
+
+        public string GetMushName(MushId id)
+        {
+            return mushDatabase.GetItemById(id)?.mushName ?? id.ToString();
+        }
+
+        public string GetItemName(ItemId id)
+        {
+            return itemDatabase.GetItemById(id)?.itemName ?? id.ToString();
+        }
+
+        public void StoreMaterials()
+        {
+            foreach (var entry in OwnedMushes)
+            {
+                if (entry.Value > 0)
+                {
+                    StoredMushes[entry.Key] = StoredMushes.GetValueOrDefault(entry.Key) + entry.Value;
+                }
+            }
+
+            OwnedMushes.Clear();
+            StoredGoldFragments += goldFragments;
+            goldFragments = 0;
+            NotifyInventoryChanged();
+        }
+
+        public void TransferMush(MushId id, bool toStorage)
+        {
+            TransferOne(toStorage ? OwnedMushes : StoredMushes, toStorage ? StoredMushes : OwnedMushes, id);
+            OnMushChanged?.Invoke();
+        }
+
+        public void TransferItem(ItemId id, bool toStorage)
+        {
+            TransferOne(toStorage ? OwnedItems : StoredItems, toStorage ? StoredItems : OwnedItems, id);
+            if (toStorage && id == ItemId.Lantern && !HasItem(id))
+            {
+                SetLanternActive(false);
+            }
+
+            OnItemChanged?.Invoke();
+        }
+
+        public void TransferGold(bool toStorage)
+        {
+            if (toStorage && goldFragments > 0)
+            {
+                goldFragments--;
+                StoredGoldFragments++;
+            }
+            else if (!toStorage && StoredGoldFragments > 0)
+            {
+                StoredGoldFragments--;
+                goldFragments++;
+            }
+
+            OnGoldFragmentsChanged?.Invoke();
+        }
+
+        private static void TransferOne<T>(Dictionary<T, int> source, Dictionary<T, int> destination, T id)
+        {
+            if (source.GetValueOrDefault(id) > 0)
+            {
+                RemoveAmount(source, id, 1);
+                destination[id] = destination.GetValueOrDefault(id) + 1;
+            }
+        }
+
+        private static void RemoveAmount<T>(Dictionary<T, int> inventory, T id, int amount)
+        {
+            if (amount <= 0)
+            {
+                return;
+            }
+
+            int remaining = inventory.GetValueOrDefault(id) - amount;
+            if (remaining > 0)
+            {
+                inventory[id] = remaining;
+            }
+            else
+            {
+                inventory.Remove(id);
+            }
         }
 
         public bool HasItem(ItemId id)
@@ -113,12 +215,16 @@ namespace Player
             return OwnedItems.TryGetValue(id, out int owned) && owned >= amount;
         }
 
-        public void UseMush(MushId id, int amount = 1)
+        public void UseWorkshopMush(MushId id, int amount)
         {
-            if (OwnedMushes.ContainsKey(id) && OwnedMushes[id] >= amount)
+            if (!HasWorkshopMush(id, amount))
             {
-                OwnedMushes[id] -= amount;
+                return;
             }
+
+            int fromStorage = AtBase ? Mathf.Min(amount, StoredMushes.GetValueOrDefault(id)) : 0;
+            RemoveAmount(StoredMushes, id, fromStorage);
+            RemoveAmount(OwnedMushes, id, amount - fromStorage);
             OnMushChanged?.Invoke();
         }
 
@@ -145,14 +251,25 @@ namespace Player
         public bool TryDisassembleMush(MushId id)
         {
             var info = mushDatabase.GetItemById(id);
-            if (info == null || !HasMush(id, 1))
+            if (info == null || !HasWorkshopMush(id, 1))
             {
                 return false;
             }
 
-            OwnedMushes[id]--;
-            AddGoldFragments(info.value);
-            OnMushChanged?.Invoke();
+            if (AtBase)
+            {
+                StoredGoldFragments += info.value;
+            }
+            else
+            {
+                AddGoldFragments(info.value);
+            }
+
+            UseWorkshopMush(id, 1);
+            if (AtBase)
+            {
+                OnGoldFragmentsChanged?.Invoke();
+            }
             return true;
         }
 
@@ -162,9 +279,16 @@ namespace Player
             OnGoldFragmentsChanged?.Invoke();
         }
 
-        public void UseGoldFragments(int amount)
+        public void UseWorkshopGold(int amount)
         {
-            goldFragments -= amount;
+            if (amount > WorkshopGoldFragments)
+            {
+                return;
+            }
+
+            int fromStorage = AtBase ? Mathf.Min(amount, StoredGoldFragments) : 0;
+            StoredGoldFragments -= fromStorage;
+            goldFragments -= amount - fromStorage;
             OnGoldFragmentsChanged?.Invoke();
         }
 
@@ -174,6 +298,11 @@ namespace Player
             {
                 lantern.SetActive(false);
             }
+        }
+
+        public void SetLanternActive(bool active)
+        {
+            lantern.SetActive(active);
         }
 
         public void UseDefaultLantern(bool on)

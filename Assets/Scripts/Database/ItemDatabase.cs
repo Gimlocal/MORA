@@ -76,8 +76,8 @@ namespace Database
         #region ItemEffects
         private void UseLantern()
         {
-            GameObject lantern = Player.Player.Instance.transform.Find("Lantern").gameObject;
-            lantern.SetActive(!lantern.activeSelf);
+            var items = Player.Player.Instance.playerItem;
+            items.SetLanternActive(!items.IsLanternOn);
             SoundManager.Instance.Play(AudioCategory.UI, "Success");
         }
 
@@ -89,7 +89,7 @@ namespace Database
         private void UseReturner()
         {
             SceneManager.sceneLoaded += SetPosition;
-            SceneManager.LoadScene("MORA-0");
+            SceneManager.LoadScene(DataManager.BaseScene);
         }
 
         private void SetPosition(Scene scene, LoadSceneMode mode)
@@ -97,7 +97,9 @@ namespace Database
             Player.Player player = Player.Player.Instance;
             player.playerMovement.StopPlayer();
             player.transform.position = new Vector3(-19.7f, 3.42f, 0f);
+            player.playerStat.CheckCorruptionState();
             player.playerMovement.canMove = true;
+            DataManager.CompleteExpedition();
             SceneManager.sceneLoaded -= SetPosition;
         }
         #endregion

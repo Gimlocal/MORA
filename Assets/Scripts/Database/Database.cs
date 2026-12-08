@@ -9,6 +9,9 @@ namespace Database
     {
         public List<ItemData> ownedItems = new();
         public List<ItemData> inventory = new();
+        public List<ItemData> storedMushes = new();
+        public List<ItemData> storedItems = new();
+        public int storedGold;
         public ToolName selectedTool;
         public List<string> tools = new List<string> {"Pickaxe"};
         public int gold = 0;
@@ -16,6 +19,8 @@ namespace Database
         public bool canGoHome;
         public bool hasLantern;
         
+        public bool lanternOn;
+        public float corruption;
         public float moveSpeed = 3;
         public float axeSpeed = 0.25f;
         public float maxCorruption = 100;

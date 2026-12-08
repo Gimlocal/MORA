@@ -42,6 +42,7 @@ namespace UI
         {
             LoadItemsFromPlayer();
             DisplayItemList();
+            ShowEmptyList(_itemKeys.Count == 0, "배낭에 든 아이템이 없습니다.", itemName.font);
             UpdateItemInfoUI();
         }
 
@@ -96,7 +97,9 @@ namespace UI
         private void DisplayItemList()
         {
             foreach (Transform child in itemListParent)
+            {
                 Destroy(child.gameObject);
+            }
             
             ItemButtons.Clear();
             _itemKeys.Clear();
@@ -105,14 +108,17 @@ namespace UI
             foreach (var id in _ownedItems.Keys)
             {
                 ItemInfo itemData = itemDatabase.GetItemById(id);
-                if (_ownedItems[id] <= 0 || itemData == null)
+                if (_ownedItems[id] <= 0)
                 {
                     continue;
                 }
 
                 _itemKeys.Add(id);
                 GameObject buttonObj = Instantiate(itemButtonPrefab, itemListParent);
-                buttonObj.GetComponentInChildren<TextMeshProUGUI>().text = itemData.itemName;
+                string name = itemData?.itemName ?? id.ToString();
+                buttonObj.GetComponentInChildren<TextMeshProUGUI>().text = _ownedItems[id] > 1
+                    ? $"{name} x{_ownedItems[id]}"
+                    : name;
 
                 int capturedIndex = index;
                 buttonObj.GetComponent<Button>().onClick.AddListener(() =>
@@ -155,10 +161,10 @@ namespace UI
             ItemId id = _itemKeys[SelectedIndex];
             var itemData = itemDatabase.GetItemById(id);
 
-            itemImage.gameObject.SetActive(true);
-            itemImage.sprite = itemData.sprite;
-            itemName.text = itemData.itemName;
-            itemDescription.text = itemData.description;
+            itemImage.gameObject.SetActive(itemData?.sprite != null);
+            itemImage.sprite = itemData?.sprite;
+            itemName.text = itemData?.itemName ?? id.ToString();
+            itemDescription.text = itemData?.description ?? string.Empty;
         }
     }
 }

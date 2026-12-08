@@ -9,9 +9,47 @@ namespace System
     public static class DataManager
     {
         private const string SaveKey = "PlayerData";
+        private static PlayerData _expeditionStart;
         public const string BaseScene = "MORA-0";
 
-        public static void SaveData()
+        private static void SaveData(PlayerData data)
+        {
+            PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(data));
+            PlayerPrefs.Save();
+        }
+
+        public static void BeginExpedition()
+        {
+            _expeditionStart = CaptureData();
+            var player = Player.Player.Instance;
+            _expeditionStart.corruption = player.playerStat.corruption;
+            _expeditionStart.lanternOn = player.playerItem.IsLanternOn;
+            SaveData(_expeditionStart);
+        }
+
+        public static void CompleteExpedition()
+        {
+            if (_expeditionStart == null)
+            {
+                return;
+            }
+
+            SaveData(CaptureData());
+            EndExpedition();
+        }
+
+        public static void EndExpedition()
+        {
+            _expeditionStart = null;
+        }
+
+        public static bool TryGetExpeditionStart(out PlayerData data)
+        {
+            data = _expeditionStart;
+            return data != null;
+        }
+
+        private static PlayerData CaptureData()
         {
             Player.Player player = Player.Player.Instance;
             Player.PlayerItem items = player.playerItem;
@@ -21,6 +59,7 @@ namespace System
                 tools = new List<string>(),
                 selectedTool = player.playerMining.toolName,
                 gold = items.goldFragments,
+                storedGold = items.StoredGoldFragments,
                 suitLevel = items.suitLevel,
                 hasLantern = items.hasLantern,
                 canGoHome = items.canGoHome,
@@ -37,15 +76,10 @@ namespace System
                 data.playerPosition = player.transform.position;
             }
 
-            foreach (var item in items.OwnedMushes)
-            {
-                data.ownedItems.Add(new ItemData { itemId = item.Key.ToString(), amount = item.Value });
-            }
-
-            foreach (var item in items.OwnedItems)
-            {
-                data.inventory.Add(new ItemData { itemId = item.Key.ToString(), amount = item.Value });
-            }
+            CaptureInventory(items.OwnedMushes, data.ownedItems);
+            CaptureInventory(items.OwnedItems, data.inventory);
+            CaptureInventory(items.StoredMushes, data.storedMushes);
+            CaptureInventory(items.StoredItems, data.storedItems);
 
             foreach (Tools tool in player.playerMining.tools)
             {
@@ -55,8 +89,7 @@ namespace System
                 }
             }
 
-            PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(data));
-            PlayerPrefs.Save();
+            return data;
         }
 
         public static PlayerData LoadData()
@@ -86,7 +119,7 @@ namespace System
             return data;
         }
 
-        public static void SetData(PlayerData data)
+        public static void SetData(PlayerData data, bool rewinding = false)
         {
             Player.Player player = Player.Player.Instance;
             Player.PlayerItem items = player.playerItem;
@@ -95,7 +128,13 @@ namespace System
 
             RestoreInventory(data.ownedItems, items.OwnedMushes);
             RestoreInventory(data.inventory, items.OwnedItems);
-            items.EnsureStarterItems();
+            RestoreInventory(data.storedMushes, items.StoredMushes);
+            RestoreInventory(data.storedItems, items.StoredItems);
+            items.StoredGoldFragments = Mathf.Max(0, data.storedGold);
+            if (!rewinding)
+            {
+                items.EnsureStarterItems();
+            }
 
             mining.StopMining();
             mining.tools.Clear();
@@ -120,12 +159,16 @@ namespace System
             items.goldFragments = data.gold;
             items.suitLevel = data.suitLevel;
             items.hasLantern = data.hasLantern;
+            if (rewinding)
+            {
+                items.SetLanternActive(data.lanternOn);
+            }
             items.canGoHome = data.canGoHome;
             stat.moveSpeed = data.moveSpeed;
             stat.axeSpeed = data.axeSpeed;
             stat.maxCorruption = data.maxCorruption;
             stat.power = data.power;
-            stat.Cleanse();
+            stat.SetCorruption(rewinding ? data.corruption : 0f);
 
             Vector2Int facing = data.facing;
             if (Mathf.Abs(facing.x) + Mathf.Abs(facing.y) != 1)
@@ -137,6 +180,18 @@ namespace System
             player.playerMovement.SetFacing(facing);
             items.NotifyInventoryChanged();
             mining.NotifyToolsChanged();
+        }
+
+        private static void CaptureInventory<T>(Dictionary<T, int> inventory, List<ItemData> records)
+            where T : struct, Enum
+        {
+            foreach (var item in inventory)
+            {
+                if (item.Value > 0)
+                {
+                    records.Add(new ItemData { itemId = item.Key.ToString(), amount = item.Value });
+                }
+            }
         }
 
         private static void RestoreInventory<T>(List<ItemData> savedItems, Dictionary<T, int> inventory)

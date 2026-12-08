@@ -48,6 +48,7 @@ namespace UI
         {
             LoadItemsFromPlayer();
             DisplayItemList();
+            ShowEmptyList(_mushKeys.Count == 0, "배낭에 든 버섯이 없습니다.", mushNameText.font);
             UpdateItemInfoUI();
             UpdateMetalAmount();
         }
@@ -91,13 +92,15 @@ namespace UI
         
         private void UpdateMetalAmount()
         {
-            goldFragmentAmount.text = $"×{Player.Player.Instance.playerItem.goldFragments}";
+            goldFragmentAmount.text = $"x{Player.Player.Instance.playerItem.goldFragments}";
         }
 
         private void DisplayItemList()
         {
             foreach (Transform child in mushListParent)
+            {
                 Destroy(child.gameObject);
+            }
             
             ItemButtons.Clear();
             _mushKeys.Clear();
@@ -105,14 +108,17 @@ namespace UI
             int index = 0;
             foreach (var id in _ownedMushes.Keys)
             {
-                if (_ownedMushes[id] == 0) continue;
+                if (_ownedMushes[id] <= 0)
+                {
+                    continue;
+                }
                 
-                _mushKeys.Add(id); // 키 저장
+                _mushKeys.Add(id);
                 GameObject buttonObj = Instantiate(mushButtonPrefab, mushListParent);
                 var itemData = mushDatabase.GetItemById(id);
-                buttonObj.GetComponentInChildren<TextMeshProUGUI>().text = $"{mushDatabase.GetItemById(id).mushName}  x{_ownedMushes[id]}";
+                buttonObj.GetComponentInChildren<TextMeshProUGUI>().text = $"{itemData.mushName}  x{_ownedMushes[id]}";
 
-                int capturedIndex = index; // 캡처한 인덱스
+                int capturedIndex = index;
                 buttonObj.GetComponent<Button>().onClick.AddListener(() =>
                 {
                     SelectedIndex = capturedIndex;
